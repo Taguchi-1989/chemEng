@@ -12,6 +12,30 @@ from __future__ import annotations
 import math
 from typing import Any
 
+# Kremser equation, solved for stages. Templates are loaded from their file
+# path, so absorption.py and extraction.py each carry this copy.
+#   phi = (F^(N+1) - F) / (F^(N+1) - 1)  ->  F^(N+1) = (F - phi) / (1 - phi)
+# With F < 1 the transferred fraction never exceeds F, so a target at or above
+# F has no solution.
+KREMSER_MAX_STAGES = 50
+
+
+def _kremser_stages(factor: float, fraction: float) -> tuple[int, bool]:
+    """Whole ideal stages meeting `fraction`, and whether it is reachable.
+
+    Rounded up: rounding down leaves the column short of the target.
+    """
+    if not 0.0 < fraction < 1.0:
+        return KREMSER_MAX_STAGES, False
+    if abs(factor - 1.0) < 1e-6:
+        n = fraction / (1.0 - fraction)
+    else:
+        ratio = (factor - fraction) / (1.0 - fraction)
+        if ratio <= 0.0:
+            return KREMSER_MAX_STAGES, False
+        n = math.log(ratio) / math.log(factor) - 1.0
+    return max(1, min(KREMSER_MAX_STAGES, math.ceil(n - 1e-9))), True
+
 
 def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
     """
@@ -242,36 +266,18 @@ def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
         y_out_actual = y_in * (1 - actual_removal)
     else:
         # 除去率指定 → 段数を計算
-        actual_removal = removal
-        if abs(A - 1.0) < 1e-6:
-            N = actual_removal / (1 - actual_removal)
-        elif A <= 1.0:
-            if actual_removal > A / (A + 1) * 1.5:
-                warnings.append(f"Target removal {actual_removal:.1%} may be difficult with A={A:.3f}")
-            try:
-                log_arg = (1 - actual_removal) / (1 - actual_removal * A)
-                if log_arg <= 0:
-                    N = 50
-                    warnings.append("Kremser equation: log argument non-positive, using N=50")
-                else:
-                    N = math.log(log_arg) / math.log(A)
-            except (ValueError, ZeroDivisionError):
-                N = 50
-        else:
-            try:
-                numerator = (actual_removal * (A - 1) + 1) / A
-                denominator = actual_removal * (A - 1) + 1 - A * actual_removal
-                if denominator > 0 and numerator > 0:
-                    N = math.log(numerator / denominator) / math.log(A)
-                else:
-                    N = 10
-            except (ValueError, ZeroDivisionError):
-                N = 10
-
-        N = max(1, min(100, N))
+        N, reachable = _kremser_stages(A, removal)
+        if not reachable:
+            limit = f"{min(A, 1.0):.1%}"
+            warnings.append(
+                f"Target removal {removal:.1%} cannot be reached with A={A:.3f} "
+                f"(limit {limit} at infinite stages); increase liquid flow. / "
+                f"目標除去率 {removal:.1%} は A={A:.3f} では到達できません"
+                f"（段数無限でも {limit}）。吸収液流量を増やしてください。"
+            )
         y_out_actual = y_out
 
-    N = int(round(N))
+    N = int(N)
 
     # 再計算（整数段数での実際の除去率）
     if abs(A - 1.0) < 1e-6:

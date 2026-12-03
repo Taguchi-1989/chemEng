@@ -139,12 +139,14 @@ class ThermoEngine(CalculationEngine):
                 "gas_density": "rhog",
                 "liquid_viscosity": "mul",
                 "gas_viscosity": "mug",
-                "heat_capacity_liquid": "Cpl",
-                "heat_capacity_gas": "Cpg",
+                # Molar attributes: every caller works in J/mol and J/(mol·K).
+                # Cpl / Cpg / Hvap are per kilogram and gave duties 18–40x too large.
+                "heat_capacity_liquid": "Cplm",
+                "heat_capacity_gas": "Cpgm",
                 "thermal_conductivity_liquid": "kl",
                 "thermal_conductivity_gas": "kg",
                 "surface_tension": "sigma",
-                "heat_of_vaporization": "Hvap",
+                "heat_of_vaporization": "Hvapm",
                 "critical_temperature": "Tc",
                 "critical_pressure": "Pc",
                 "acentric_factor": "omega",

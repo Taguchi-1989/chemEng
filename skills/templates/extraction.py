@@ -10,6 +10,30 @@ from __future__ import annotations
 import math
 from typing import Any
 
+# Kremser equation, solved for stages. Templates are loaded from their file
+# path, so absorption.py and extraction.py each carry this copy.
+#   phi = (F^(N+1) - F) / (F^(N+1) - 1)  ->  F^(N+1) = (F - phi) / (1 - phi)
+# With F < 1 the transferred fraction never exceeds F, so a target at or above
+# F has no solution.
+KREMSER_MAX_STAGES = 50
+
+
+def _kremser_stages(factor: float, fraction: float) -> tuple[int, bool]:
+    """Whole ideal stages meeting `fraction`, and whether it is reachable.
+
+    Rounded up: rounding down leaves the column short of the target.
+    """
+    if not 0.0 < fraction < 1.0:
+        return KREMSER_MAX_STAGES, False
+    if abs(factor - 1.0) < 1e-6:
+        n = fraction / (1.0 - fraction)
+    else:
+        ratio = (factor - fraction) / (1.0 - fraction)
+        if ratio <= 0.0:
+            return KREMSER_MAX_STAGES, False
+        n = math.log(ratio) / math.log(factor) - 1.0
+    return max(1, min(KREMSER_MAX_STAGES, math.ceil(n - 1e-9))), True
+
 
 def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
     """
@@ -163,38 +187,17 @@ def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
     else:
         # 抽出率指定 → 段数を計算
         recovery = recovery_target
-        if abs(E - 1.0) < 1e-6:
-            # E ≈ 1 の特殊ケース
-            N = recovery / (1 - recovery)
-        elif E <= 1.0:
-            # E < 1 では目標抽出率に到達困難
-            if recovery > E / (E + 1) * 1.5:
-                warnings.append(f"Target recovery {recovery:.1%} may be difficult with E={E:.3f}")
-            try:
-                log_arg = (1 - recovery) / (1 - recovery * E)
-                if log_arg <= 0 or recovery >= 1:
-                    N = 50
-                else:
-                    N = math.log(log_arg) / math.log(E)
-            except (ValueError, ZeroDivisionError):
-                N = 50
-        else:
-            # Kremser式の逆算
-            # recovery = (E^(N+1) - E) / (E^(N+1) - 1)
-            # 解くと: N = log[(recovery - 1/E) / (recovery - 1)] / log(E) - 1
-            try:
-                numerator = (recovery * (E - 1) + 1) / E
-                denominator = recovery * (E - 1) + 1 - E * recovery
-                if denominator > 0 and numerator > 0:
-                    N = math.log(numerator / denominator) / math.log(E)
-                else:
-                    N = 10  # フォールバック
-            except (ValueError, ZeroDivisionError):
-                N = 10
+        N, reachable = _kremser_stages(E, recovery)
+        if not reachable:
+            limit = f"{min(E, 1.0):.1%}"
+            warnings.append(
+                f"Target recovery {recovery:.1%} cannot be reached with E={E:.3f} "
+                f"(limit {limit} at infinite stages); increase solvent flow. / "
+                f"目標抽出率 {recovery:.1%} は E={E:.3f} では到達できません"
+                f"（段数無限でも {limit}）。抽剤流量を増やしてください。"
+            )
 
-        N = max(1, min(50, N))
-
-    N = int(round(N))
+    N = int(N)
 
     # 再計算（整数段数での実際の抽出率）
     if abs(E - 1.0) < 1e-6:
