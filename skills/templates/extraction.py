@@ -15,24 +15,29 @@ from typing import Any
 #   phi = (F^(N+1) - F) / (F^(N+1) - 1)  ->  F^(N+1) = (F - phi) / (1 - phi)
 # With F < 1 the transferred fraction never exceeds F, so a target at or above
 # F has no solution.
-KREMSER_MAX_STAGES = 50
+KREMSER_MAX_STAGES = 50  # schema limit for `stages`
 
 
-def _kremser_stages(factor: float, fraction: float) -> tuple[int, bool]:
-    """Whole ideal stages meeting `fraction`, and whether it is reachable.
+def _kremser_stages(factor: float, fraction: float) -> tuple[int, str | None]:
+    """Whole ideal stages meeting `fraction`, and why it falls short if it does.
 
-    Rounded up: rounding down leaves the column short of the target.
+    Rounded up: rounding down leaves the column short of the target. The
+    second value is None when the target is met, "unreachable" when no number
+    of stages meets it, and "capped" when it needs more than the stage limit.
     """
     if not 0.0 < fraction < 1.0:
-        return KREMSER_MAX_STAGES, False
+        return KREMSER_MAX_STAGES, "unreachable"
     if abs(factor - 1.0) < 1e-6:
         n = fraction / (1.0 - fraction)
     else:
         ratio = (factor - fraction) / (1.0 - fraction)
         if ratio <= 0.0:
-            return KREMSER_MAX_STAGES, False
+            return KREMSER_MAX_STAGES, "unreachable"
         n = math.log(ratio) / math.log(factor) - 1.0
-    return max(1, min(KREMSER_MAX_STAGES, math.ceil(n - 1e-9))), True
+    stages = max(1, math.ceil(n - 1e-9))
+    if stages > KREMSER_MAX_STAGES:
+        return KREMSER_MAX_STAGES, "capped"
+    return stages, None
 
 
 def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
@@ -187,14 +192,21 @@ def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
     else:
         # 抽出率指定 → 段数を計算
         recovery = recovery_target
-        N, reachable = _kremser_stages(E, recovery)
-        if not reachable:
+        N, shortfall = _kremser_stages(E, recovery)
+        if shortfall == "unreachable":
             limit = f"{min(E, 1.0):.1%}"
             warnings.append(
                 f"Target recovery {recovery:.1%} cannot be reached with E={E:.3f} "
                 f"(limit {limit} at infinite stages); increase solvent flow. / "
                 f"目標抽出率 {recovery:.1%} は E={E:.3f} では到達できません"
                 f"（段数無限でも {limit}）。抽剤流量を増やしてください。"
+            )
+        elif shortfall == "capped":
+            warnings.append(
+                f"Target recovery {recovery:.1%} needs more than {KREMSER_MAX_STAGES} stages "
+                f"with E={E:.3f}; result shown at {KREMSER_MAX_STAGES} stages. / "
+                f"目標抽出率 {recovery:.1%} には {KREMSER_MAX_STAGES} 段を超える段数が必要です"
+                f"（E={E:.3f}）。{KREMSER_MAX_STAGES} 段での結果を表示しています。"
             )
 
     N = int(N)

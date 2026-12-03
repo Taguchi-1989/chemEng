@@ -140,3 +140,31 @@ class TestKremserStages:
         assert math.isclose(out["recovery"], kremser_fraction(E, N), rel_tol=1e-3)
         if N > 1:
             assert kremser_fraction(E, N - 1) < 0.9
+
+
+def _load_template(name: str):
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "skills" / "templates" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"_template_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class TestKremserStageLimit:
+    """Each template keeps its schema's stage limit and says when it binds."""
+
+    def test_absorption_allows_up_to_100_stages(self):
+        absorption = _load_template("absorption")
+        # A = 1: phi = N / (N + 1), so 99 % needs 99 stages.
+        assert absorption._kremser_stages(1.0, 0.99) == (99, None)
+
+    def test_extraction_reports_stage_cap(self):
+        extraction = _load_template("extraction")
+        assert extraction._kremser_stages(1.0, 0.99) == (50, "capped")
+
+    def test_unreachable_target(self):
+        extraction = _load_template("extraction")
+        assert extraction._kremser_stages(0.25, 0.9) == (50, "unreachable")

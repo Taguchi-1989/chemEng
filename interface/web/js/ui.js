@@ -326,8 +326,12 @@ const REPORT_CSS = `
 .report-container div.step-formula + div.step-formula { margin-top: 2px; color: #464d52; }
 .report-container .fl { min-height: 1.6em; }
 .report-container .fl-gap { height: 0.5em; }
-.report-container .katex { font-size: 1.05em; }
-.report-container .step-result { padding-left: 1.5em; margin-top: 4px; font-weight: 600; }
+/* The PDF is rendered inside the live page, where the on-screen panel rules
+   (.step-formula .katex, .step-result) set light text for the dark theme.
+   These selectors outrank them so the PDF stays dark on white. */
+.report-container .katex,
+.report-container .step-formula .katex { font-size: 1.05em; color: #1c2023; }
+.report-container .step-result { padding-left: 1.5em; margin-top: 4px; font-size: 13px; font-weight: 600; color: #1c2023; }
 .report-container pre {
     font-family: 'IBM Plex Mono', Consolas, monospace;
     font-size: 11px;

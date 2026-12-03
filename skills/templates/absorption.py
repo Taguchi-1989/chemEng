@@ -17,24 +17,29 @@ from typing import Any
 #   phi = (F^(N+1) - F) / (F^(N+1) - 1)  ->  F^(N+1) = (F - phi) / (1 - phi)
 # With F < 1 the transferred fraction never exceeds F, so a target at or above
 # F has no solution.
-KREMSER_MAX_STAGES = 50
+KREMSER_MAX_STAGES = 100  # schema limit for `stages`
 
 
-def _kremser_stages(factor: float, fraction: float) -> tuple[int, bool]:
-    """Whole ideal stages meeting `fraction`, and whether it is reachable.
+def _kremser_stages(factor: float, fraction: float) -> tuple[int, str | None]:
+    """Whole ideal stages meeting `fraction`, and why it falls short if it does.
 
-    Rounded up: rounding down leaves the column short of the target.
+    Rounded up: rounding down leaves the column short of the target. The
+    second value is None when the target is met, "unreachable" when no number
+    of stages meets it, and "capped" when it needs more than the stage limit.
     """
     if not 0.0 < fraction < 1.0:
-        return KREMSER_MAX_STAGES, False
+        return KREMSER_MAX_STAGES, "unreachable"
     if abs(factor - 1.0) < 1e-6:
         n = fraction / (1.0 - fraction)
     else:
         ratio = (factor - fraction) / (1.0 - fraction)
         if ratio <= 0.0:
-            return KREMSER_MAX_STAGES, False
+            return KREMSER_MAX_STAGES, "unreachable"
         n = math.log(ratio) / math.log(factor) - 1.0
-    return max(1, min(KREMSER_MAX_STAGES, math.ceil(n - 1e-9))), True
+    stages = max(1, math.ceil(n - 1e-9))
+    if stages > KREMSER_MAX_STAGES:
+        return KREMSER_MAX_STAGES, "capped"
+    return stages, None
 
 
 def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
@@ -266,14 +271,21 @@ def execute(params: dict[str, Any], engine=None) -> dict[str, Any]:
         y_out_actual = y_in * (1 - actual_removal)
     else:
         # 除去率指定 → 段数を計算
-        N, reachable = _kremser_stages(A, removal)
-        if not reachable:
+        N, shortfall = _kremser_stages(A, removal)
+        if shortfall == "unreachable":
             limit = f"{min(A, 1.0):.1%}"
             warnings.append(
                 f"Target removal {removal:.1%} cannot be reached with A={A:.3f} "
                 f"(limit {limit} at infinite stages); increase liquid flow. / "
                 f"目標除去率 {removal:.1%} は A={A:.3f} では到達できません"
                 f"（段数無限でも {limit}）。吸収液流量を増やしてください。"
+            )
+        elif shortfall == "capped":
+            warnings.append(
+                f"Target removal {removal:.1%} needs more than {KREMSER_MAX_STAGES} stages "
+                f"with A={A:.3f}; result shown at {KREMSER_MAX_STAGES} stages. / "
+                f"目標除去率 {removal:.1%} には {KREMSER_MAX_STAGES} 段を超える段数が必要です"
+                f"（A={A:.3f}）。{KREMSER_MAX_STAGES} 段での結果を表示しています。"
             )
         y_out_actual = y_out
 

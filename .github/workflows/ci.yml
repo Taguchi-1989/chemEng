@@ -27,7 +27,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
+          # setuptools: the runner's 79.x has GHSA-xmj3-9gf7-h52w (fixed in 84.1.0)
+          pip install --upgrade pip "setuptools>=84.1.0"
           pip install -r requirements_full.txt
           pip install ruff pytest pip-audit
 
