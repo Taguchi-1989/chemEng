@@ -1,14 +1,28 @@
+// ==================== Chart theme ====================
+// Colours come from the page's CSS variables so charts follow the light/dark theme.
+const CHART_FONT = "'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic UI', sans-serif";
+
+function chartTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    if (window.Chart && Chart.defaults) Chart.defaults.font.family = CHART_FONT;
+    return {
+        text: cs.getPropertyValue('--text-dim').trim(),
+        title: cs.getPropertyValue('--text-bright').trim(),
+        grid: cs.getPropertyValue('--rule').trim(),
+    };
+}
+
 // ==================== Charts (Chart.js) ====================
 
 // ==================== Property Chart ====================
 function initPropertyChart() {
     document.getElementById('gen-chart').onclick = async () => {
-        if (!lastResult) return toast('Run calculation first', 'warning');
+        if (!lastResult) return toast(t('msg.no_result'), 'warning');
         const tMin = parseFloat(document.getElementById('chart-tmin').value) || 280;
         const tMax = parseFloat(document.getElementById('chart-tmax').value) || 400;
-        if (tMax <= tMin) return toast('Max temperature must be greater than min / 最高温度は最低温度より大きくしてください', 'warning');
+        if (tMax <= tMin) return toast(tr('T_max は T_min より大きくしてください', 'T_max must be greater than T_min'), 'warning');
         const { params } = lastResult;
-        toast('Generating chart data...');
+        toast(tr('グラフを作成中...', 'Plotting...'));
 
         const temps = [], vals = [];
         const step = (tMax - tMin) / 20;
@@ -31,32 +45,34 @@ function initPropertyChart() {
             } catch { vals.push(null); }
         }
         hideLoading();
+        // showLoading() hid the result section; bring the property result back with its chart.
+        document.getElementById('property-result').classList.add('active');
 
         const ctx = document.getElementById('prop-chart').getContext('2d');
         const p = PROPERTIES[params.property] || { name: params.property, unit: '' };
         if (propChart) propChart.destroy();
 
-        const isDark = !document.documentElement.hasAttribute('data-theme') || document.documentElement.getAttribute('data-theme') === 'dark';
-        const gridColor = isDark ? 'rgba(80, 160, 180, 0.15)' : 'rgba(60, 120, 160, 0.1)';
-        const textColor = isDark ? '#7a9aa8' : '#5a7a8a';
+        const theme = chartTheme();
+        const gridColor = theme.grid;
+        const textColor = theme.text;
 
         propChart = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: temps.map(t => t.toFixed(0)),
-                datasets: [{ label: `${p.name} (${p.unit})`, data: vals, borderColor: '#00d4ff', backgroundColor: 'rgba(0, 212, 255, 0.1)', tension: 0.4, fill: true, borderWidth: 2, pointRadius: 0 }]
+                datasets: [{ label: `${tr(t('p.' + lastResult.params.property), p.name)} (${p.unit})`, data: vals, borderColor: '#4a7fc1', backgroundColor: 'transparent', tension: 0, fill: false, borderWidth: 2, pointRadius: 0 }]
             },
             options: {
                 responsive: true,
                 interaction: { intersect: false, mode: 'index' },
-                plugins: { legend: { labels: { color: textColor, font: { family: 'DM Mono' }}}},
+                plugins: { legend: { labels: { color: textColor, font: { family: CHART_FONT }}}},
                 scales: {
-                    x: { title: { display: true, text: 'Temperature (K)', color: textColor }, ticks: { color: textColor }, grid: { color: gridColor }},
+                    x: { title: { display: true, text: tr('温度 (K)', 'Temperature (K)'), color: textColor }, ticks: { color: textColor }, grid: { color: gridColor }},
                     y: { title: { display: true, text: p.unit, color: textColor }, ticks: { color: textColor }, grid: { color: gridColor }}
                 }
             }
         });
-        toast('Chart generated');
+        toast(t('msg.chart_generated'));
     };
 }
 
@@ -71,7 +87,7 @@ function initTxyDiagram() {
         const heavyComp = fd.get('heavy_component');
 
         if (!lightComp || !heavyComp) {
-            toast('Please enter both components', 'warning');
+            toast(tr('低沸点成分と高沸点成分を入力してください', 'Enter both components'), 'warning');
             return;
         }
 
@@ -103,20 +119,20 @@ function initTxyDiagram() {
                     data: {
                         datasets: [
                             {
-                                label: 'Bubble Point (液相線)',
+                                label: tr('沸点曲線 (液相線)', 'Bubble point'),
                                 data: bubbleData,
-                                borderColor: '#00d4ff',
-                                backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                                borderColor: '#4a7fc1',
+                                backgroundColor: 'transparent',
                                 showLine: true,
                                 fill: false,
                                 tension: 0.3,
                                 pointRadius: 3,
                             },
                             {
-                                label: 'Dew Point (気相線)',
+                                label: tr('露点曲線 (気相線)', 'Dew point'),
                                 data: dewData,
-                                borderColor: '#ff6b9d',
-                                backgroundColor: 'rgba(255, 107, 157, 0.1)',
+                                borderColor: '#c0554a',
+                                backgroundColor: 'transparent',
                                 showLine: true,
                                 fill: false,
                                 tension: 0.3,
@@ -130,12 +146,12 @@ function initTxyDiagram() {
                         plugins: {
                             title: {
                                 display: true,
-                                text: `${lightComp} - ${heavyComp} System @ 101.325 kPa`,
-                                color: '#e8f4f8',
+                                text: `${lightComp} – ${heavyComp}  101.325 kPa`,
+                                color: chartTheme().title,
                                 font: { size: 14 }
                             },
                             legend: {
-                                labels: { color: '#7a9aa8' }
+                                labels: { color: chartTheme().text }
                             }
                         },
                         scales: {
@@ -145,20 +161,20 @@ function initTxyDiagram() {
                                 max: 1,
                                 title: {
                                     display: true,
-                                    text: `x, y (${lightComp} mole fraction)`,
-                                    color: '#7a9aa8'
+                                    text: tr(`x, y (${lightComp} のモル分率)`, `x, y (${lightComp} mole fraction)`),
+                                    color: chartTheme().text
                                 },
-                                grid: { color: 'rgba(80, 160, 180, 0.1)' },
-                                ticks: { color: '#7a9aa8' }
+                                grid: { color: chartTheme().grid },
+                                ticks: { color: chartTheme().text }
                             },
                             y: {
                                 title: {
                                     display: true,
-                                    text: 'Temperature (°C)',
-                                    color: '#7a9aa8'
+                                    text: tr('温度 (°C)', 'Temperature (°C)'),
+                                    color: chartTheme().text
                                 },
-                                grid: { color: 'rgba(80, 160, 180, 0.1)' },
-                                ticks: { color: '#7a9aa8' }
+                                grid: { color: chartTheme().grid },
+                                ticks: { color: chartTheme().text }
                             }
                         }
                     }
@@ -174,12 +190,12 @@ function initTxyDiagram() {
                     <strong>${safeHeavyComp}</strong> bp: ${bpHeavy}°C
                 `;
 
-                toast('T-x-y diagram generated');
+                toast(tr('T-x-y線図を作成しました', 'T-x-y diagram ready'));
             } else {
-                toast('Error: ' + (data.error || 'Unknown'), 'error');
+                toast(tr('エラー: ', 'Error: ') + (data.error || ''), 'error');
             }
         } catch (err) {
-            toast('Connection error: ' + err.message, 'error');
+            toast(tr('サーバーに接続できません: ', 'Cannot reach the server: ') + err.message, 'error');
         }
 
         hideLoading();
@@ -201,14 +217,14 @@ function initTxyDiagram() {
 function drawLcohBreakdownChart(breakdown, total) {
     const container = document.getElementById('lcoh-breakdown-chart');
     const items = [
-        { label: 'CAPEX', value: breakdown.capex, color: 'var(--accent-teal)' },
-        { label: 'Energy', value: breakdown.energy, color: 'var(--accent-amber)' },
-        { label: 'OPEX', value: breakdown.opex, color: 'var(--accent-cyan)' },
-        { label: 'Labor', value: breakdown.labor, color: 'var(--accent-rose)' },
-        { label: 'Maintenance', value: breakdown.maintenance, color: 'var(--accent-violet)' },
-        { label: 'Stack', value: breakdown.stack_replacement, color: 'var(--accent-cyan)' },
-        { label: 'Water', value: breakdown.water, color: 'var(--accent-teal)' },
-        { label: 'Carbon', value: breakdown.carbon, color: 'var(--accent-violet)' }
+        { label: tr('設備費', 'CAPEX'), value: breakdown.capex },
+        { label: tr('エネルギー', 'Energy'), value: breakdown.energy },
+        { label: tr('運転費', 'OPEX'), value: breakdown.opex },
+        { label: tr('人件費', 'Labor'), value: breakdown.labor },
+        { label: tr('保守費', 'Maintenance'), value: breakdown.maintenance },
+        { label: tr('スタック', 'Stack'), value: breakdown.stack_replacement },
+        { label: tr('用水', 'Water'), value: breakdown.water },
+        { label: tr('炭素', 'Carbon'), value: breakdown.carbon }
     ].filter(i => i.value > 0.001);
 
     let html = '<div style="display: flex; flex-direction: column; gap: 0.5rem; height: 100%;">';
@@ -217,9 +233,9 @@ function drawLcohBreakdownChart(breakdown, total) {
         html += `
             <div style="display: flex; align-items: center; gap: 0.5rem;">
                 <div style="width: 70px; font-size: 0.75rem; color: var(--text-muted);">${item.label}</div>
-                <div style="flex: 1; height: 24px; background: var(--glass-bg); border-radius: 4px; overflow: hidden;">
-                    <div style="width: ${pct}%; height: 100%; background: ${item.color}; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;">
-                        <span style="font-size: 0.7rem; color: white; font-weight: 500;">${item.value.toFixed(2)}</span>
+                <div style="flex: 1; height: 24px; background: var(--bg-input); border-radius: 2px; overflow: hidden;">
+                    <div style="width: ${pct}%; height: 100%; background: var(--accent); display: flex; align-items: center; justify-content: flex-end; padding-right: 8px;">
+                        <span style="font-size: 0.7rem; color: var(--on-accent); font-weight: 500;">${item.value.toFixed(2)}</span>
                     </div>
                 </div>
                 <div style="width: 45px; text-align: right; font-size: 0.75rem; color: var(--text-dim);">${pct.toFixed(1)}%</div>
@@ -239,20 +255,20 @@ function drawLcohSensitivityChart() {
 
     if (currentSensChart === 'electricity' && lcohSensitivityData.electricity_price) {
         data = lcohSensitivityData.electricity_price;
-        xLabel = 'Electricity Price';
+        xLabel = tr('電力単価', 'Electricity price');
         xUnit = 'EUR/MWh';
     } else if (currentSensChart === 'gas' && lcohSensitivityData.natural_gas_price) {
         data = lcohSensitivityData.natural_gas_price;
-        xLabel = 'Gas Price';
+        xLabel = tr('天然ガス単価', 'Gas price');
         xUnit = 'EUR/MWh';
     } else if (currentSensChart === 'capex' && lcohSensitivityData.capex) {
         data = lcohSensitivityData.capex;
-        xLabel = 'CAPEX';
+        xLabel = tr('設備単価', 'CAPEX');
         xUnit = 'EUR/kW';
     } else if (currentSensChart === 'hours' && lcohSensitivityData.operating_hours) {
         data = lcohSensitivityData.operating_hours;
-        xLabel = 'Operating Hours';
-        xUnit = 'h/year';
+        xLabel = tr('年間稼働時間', 'Operating hours');
+        xUnit = tr('h/年', 'h/year');
     } else {
         // Fallback
         const available = Object.keys(lcohSensitivityData)[0];
@@ -264,7 +280,7 @@ function drawLcohSensitivityChart() {
     }
 
     if (!data || data.length < 2) {
-        container.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-muted);">Not enough sensitivity data points</div>';
+        container.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100%; color: var(--text-muted);">' + tr('感度分析のデータ点が足りません', 'Not enough sensitivity data points') + '</div>';
         return;
     }
 
@@ -343,19 +359,19 @@ let dashboardChart = null;
 // Breakdown definitions per skill type
 const DASHBOARD_BREAKDOWNS = {
     lcoh: {
-        title: 'LCOH Cost Breakdown (EUR/kg H\u2082)',
+        title: ['LCOHのコスト内訳 (EUR/kg H\u2082)', 'LCOH cost breakdown (EUR/kg H\u2082)'],
         unit: 'EUR/kg H\u2082',
         keys:   ['capex', 'energy', 'opex', 'stack_replacement', 'water', 'carbon'],
-        labels: ['CAPEX', 'Energy', 'OPEX', 'Stack', 'Water', 'Carbon'],
-        colors: ['#00d4ff', '#0fa', '#ffa726', '#a78bfa', '#ff6b9d', '#94a3b8'],
+        labels: [['設備費', 'CAPEX'], ['エネルギー', 'Energy'], ['運転費', 'OPEX'], ['スタック', 'Stack'], ['用水', 'Water'], ['炭素', 'Carbon']],
+        colors: ['#4a7fc1', '#4f9a5a', '#d08a2e', '#8a6bb0', '#c0554a', '#7f8a90'],
         extract: (c, key) => c.result?.lcoh_breakdown?.[key] || 0,
     },
     distillation: {
-        title: 'Distillation Design Comparison',
+        title: ['蒸留塔設計の比較', 'Distillation design comparison'],
         unit: '',
         keys:   ['actual_stages', 'actual_reflux_ratio', 'condenser_duty', 'reboiler_duty'],
-        labels: ['Stages', 'Reflux Ratio', 'Qc (MW)', 'Qr (MW)'],
-        colors: ['#00d4ff', '#0fa', '#ffa726', '#a78bfa'],
+        labels: [['段数', 'Stages'], ['還流比', 'Reflux ratio'], ['Qc (MW)', 'Qc (MW)'], ['Qr (MW)', 'Qr (MW)']],
+        colors: ['#4a7fc1', '#4f9a5a', '#d08a2e', '#8a6bb0'],
         extract: (c, key) => {
             const v = c.result?.[key];
             if (v == null) return 0;
@@ -363,42 +379,39 @@ const DASHBOARD_BREAKDOWNS = {
         },
     },
     heat_balance: {
-        title: 'Heat Balance Breakdown (kW)',
+        title: ['熱収支の内訳 (kW)', 'Heat balance breakdown (kW)'],
         unit: 'kW',
         keys:   ['sensible_heat', 'latent_heat', 'reaction_heat'],
-        labels: ['Sensible', 'Latent', 'Reaction'],
-        colors: ['#ffa726', '#ff6b9d', '#a78bfa'],
+        labels: [['顕熱', 'Sensible'], ['潜熱', 'Latent'], ['反応熱', 'Reaction']],
+        colors: ['#d08a2e', '#c0554a', '#8a6bb0'],
         extract: (c, key) => c.result?.[key] || 0,
     },
     mass_balance: {
-        title: 'Mass Balance Stream Comparison',
+        title: ['物質収支の比較', 'Mass balance comparison'],
         unit: 'mol/s',
-        keys:   ['distillate_flow', 'bottoms_flow'],
-        labels: ['Distillate', 'Bottoms'],
-        colors: ['#00d4ff', '#ffa726'],
-        extract: (c, key) => {
-            if (key === 'distillate_flow') return c.result?.distillate_flow ?? c.result?.D ?? 0;
-            if (key === 'bottoms_flow') return c.result?.bottoms_flow ?? c.result?.B ?? 0;
-            return 0;
-        },
+        keys:   ['outlet_0', 'outlet_1'],
+        labels: [['留出液', 'Distillate'], ['缶出液', 'Bottoms']],
+        colors: ['#4a7fc1', '#d08a2e'],
+        // The API returns streams as outlet_streams[]; there is no distillate_flow key.
+        extract: (c, key) => c.result?.outlet_streams?.[key === 'outlet_0' ? 0 : 1]?.flow_rate ?? 0,
     },
     absorption: {
-        title: 'Absorption Tower Comparison',
+        title: ['ガス吸収の比較', 'Absorption comparison'],
         unit: '',
         keys:   ['actual_stages', 'removal', 'absorption_factor'],
-        labels: ['Stages', 'Removal %', 'Abs. Factor'],
-        colors: ['#00d4ff', '#0fa', '#ffa726'],
+        labels: [['段数', 'Stages'], ['除去率 %', 'Removal %'], ['吸収因子', 'Absorption factor']],
+        colors: ['#4a7fc1', '#4f9a5a', '#d08a2e'],
         extract: (c, key) => {
             if (key === 'removal') return (c.result?.removal ?? c.result?.removal_efficiency ?? 0) * 100;
             return c.result?.[key] || 0;
         },
     },
     extraction: {
-        title: 'Extraction Comparison',
+        title: ['液液抽出の比較', 'Extraction comparison'],
         unit: '',
         keys:   ['stages', 'recovery', 'extraction_factor'],
-        labels: ['Stages', 'Recovery %', 'Ext. Factor'],
-        colors: ['#00d4ff', '#0fa', '#ffa726'],
+        labels: [['段数', 'Stages'], ['抽出率 %', 'Recovery %'], ['抽出因子', 'Extraction factor']],
+        colors: ['#4a7fc1', '#4f9a5a', '#d08a2e'],
         extract: (c, key) => {
             if (key === 'recovery') return (c.result?.recovery ?? 0) * 100;
             if (key === 'stages') return c.result?.actual_stages ?? c.result?.stages ?? 0;
@@ -406,11 +419,11 @@ const DASHBOARD_BREAKDOWNS = {
         },
     },
     property: {
-        title: 'Property Value Comparison',
+        title: ['物性値の比較', 'Property comparison'],
         unit: '',
         keys:   ['value'],
-        labels: ['Value'],
-        colors: ['#a78bfa'],
+        labels: [['値', 'Value']],
+        colors: ['#8a6bb0'],
         extract: (c, key) => c.result?.value ?? c.result?.[key] ?? 0,
     },
 };
@@ -443,7 +456,7 @@ function updateDashboardChart(cases, chartType = 'bar') {
         }
 
         const datasets = bd.keys.map((key, i) => ({
-            label: bd.labels[i],
+            label: tr(...bd.labels[i]),
             data: chartData[i],
             backgroundColor: bd.colors[i],
             borderColor: bd.colors[i],
@@ -461,12 +474,12 @@ function updateDashboardChart(cases, chartType = 'bar') {
                 plugins: {
                     legend: {
                         position: 'bottom',
-                        labels: { color: 'rgba(255,255,255,0.8)', font: { size: 10 } }
+                        labels: { color: chartTheme().text, font: { size: 10 } }
                     },
                     title: {
                         display: true,
-                        text: bd.title + (isPercent ? ' (%)' : ''),
-                        color: 'rgba(255,255,255,0.9)',
+                        text: tr(...bd.title) + (isPercent ? ' (%)' : ''),
+                        color: chartTheme().title,
                     },
                     tooltip: {
                         callbacks: {
@@ -482,19 +495,19 @@ function updateDashboardChart(cases, chartType = 'bar') {
                 scales: {
                     x: {
                         stacked: isStacked,
-                        ticks: { color: 'rgba(255,255,255,0.7)', font: { size: 9 } },
-                        grid: { color: 'rgba(255,255,255,0.1)' }
+                        ticks: { color: chartTheme().text, font: { size: 9 } },
+                        grid: { color: chartTheme().grid }
                     },
                     y: {
                         stacked: isStacked,
                         beginAtZero: true,
                         max: isPercent ? 100 : undefined,
                         ticks: {
-                            color: 'rgba(255,255,255,0.7)',
+                            color: chartTheme().text,
                             callback: (v) => isPercent ? v + '%' : v,
                         },
-                        grid: { color: 'rgba(255,255,255,0.1)' },
-                        title: { display: !!yTitle, text: yTitle, color: 'rgba(255,255,255,0.7)' }
+                        grid: { color: chartTheme().grid },
+                        title: { display: !!yTitle, text: yTitle, color: chartTheme().text }
                     }
                 }
             }
@@ -513,9 +526,9 @@ function updateDashboardChart(cases, chartType = 'bar') {
             data: {
                 labels,
                 datasets: [{
-                    label: bd ? bd.labels[0] : 'Value',
+                    label: bd ? tr(...bd.labels[0]) : tr('値', 'Value'),
                     data: values,
-                    backgroundColor: cases.map((_, i) => ['#00d4ff', '#0fa', '#ffa726', '#a78bfa', '#ff6b9d', '#94a3b8', '#f472b6', '#22d3ee'][i % 8]),
+                    backgroundColor: cases.map((_, i) => ['#4a7fc1', '#4f9a5a', '#d08a2e', '#8a6bb0', '#c0554a', '#7f8a90', '#b0759a', '#3f9aa3'][i % 8]),
                     borderWidth: 1,
                 }]
             },
@@ -525,13 +538,13 @@ function updateDashboardChart(cases, chartType = 'bar') {
                 plugins: { legend: { display: false } },
                 scales: {
                     x: {
-                        ticks: { color: 'rgba(255,255,255,0.7)', font: { size: 9 } },
-                        grid: { color: 'rgba(255,255,255,0.1)' }
+                        ticks: { color: chartTheme().text, font: { size: 9 } },
+                        grid: { color: chartTheme().grid }
                     },
                     y: {
                         beginAtZero: true,
-                        ticks: { color: 'rgba(255,255,255,0.7)' },
-                        grid: { color: 'rgba(255,255,255,0.1)' }
+                        ticks: { color: chartTheme().text },
+                        grid: { color: chartTheme().grid }
                     }
                 }
             }
@@ -540,7 +553,7 @@ function updateDashboardChart(cases, chartType = 'bar') {
 
     // Update chart title in UI
     const titleEl = document.querySelector('.dashboard-chart-container .chart-title');
-    if (titleEl && bd) titleEl.textContent = bd.title;
+    if (titleEl && bd) titleEl.textContent = tr(...bd.title);
 }
 
 // Set dashboard chart type
@@ -555,7 +568,7 @@ function setDashboardChartType(type) {
 // Export dashboard chart as PNG
 function exportDashboardPNG() {
     if (!dashboardChart) {
-        toast('No chart to export', 'warning');
+        toast(tr('保存するグラフがありません', 'No chart to save'), 'warning');
         return;
     }
     const url = dashboardChart.toBase64Image();
@@ -563,7 +576,7 @@ function exportDashboardPNG() {
     a.href = url;
     a.download = `chemeng_dashboard_chart_${new Date().toISOString().slice(0,10)}.png`;
     a.click();
-    toast('Chart exported successfully', 'success');
+    toast(tr('グラフを保存しました', 'Chart saved'), 'success');
 }
 
 // Initialize all chart-related handlers

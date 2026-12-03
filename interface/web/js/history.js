@@ -132,7 +132,7 @@ function saveDashboardCases(cases) {
         localStorage.setItem(DASHBOARD_STORAGE_KEY, JSON.stringify(cases));
     } catch (e) {
         console.error('Failed to save dashboard cases:', e);
-        toast('Failed to save to dashboard', 'error');
+        toast(tr('ダッシュボードに保存できませんでした', 'Could not save to dashboard'), 'error');
     }
 }
 
@@ -191,7 +191,7 @@ function getMainValue(type, result) {
 function saveToDashboard(type) {
     const data = lastCalculationData[type];
     if (!data) {
-        toast('No calculation data to save. Run a calculation first.', 'warning');
+        toast(t('msg.no_result'), 'warning');
         return;
     }
 
@@ -208,7 +208,7 @@ function saveToDashboard(type) {
 
     cases.unshift(newCase);
     saveDashboardCases(cases);
-    toast(`Saved to dashboard: ${newCase.name}`, 'success');
+    toast(tr(`ダッシュボードに保存しました: ${newCase.name}`, `Saved to dashboard: ${newCase.name}`), 'success');
     renderDashboardCaseList();
 }
 
@@ -276,7 +276,8 @@ function toggleCaseSelection(caseId) {
 function updateCompareButton(selectedCount = getSelectedDashboardCases().length) {
     const btn = document.getElementById('compare-btn');
     btn.disabled = selectedCount < 2;
-    btn.textContent = selectedCount < 2
+    const label = document.getElementById('compare-btn-label') || btn;
+    label.textContent = selectedCount < 2
         ? t('btn.select_more').replace('{n}', 2 - selectedCount)
         : t('btn.compare_n').replace('{n}', selectedCount);
 }
@@ -410,7 +411,7 @@ function updateDashboardTable(cases) {
 function exportDashboardCSV() {
     const cases = loadDashboardCases().filter(c => selectedCases.has(c.id));
     if (cases.length === 0) {
-        toast('No cases selected for export', 'warning');
+        toast(tr('出力するケースを選んでください', 'Select cases to export'), 'warning');
         return;
     }
 
@@ -435,5 +436,5 @@ function exportDashboardCSV() {
     a.download = `chemeng_dashboard_${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast('CSV exported successfully', 'success');
+    toast(tr('CSVを保存しました', 'CSV saved'), 'success');
 }

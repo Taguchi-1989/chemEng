@@ -64,6 +64,7 @@ let currentLang = localStorage.getItem('chemeng_lang') || 'ja';
 
 const I18N = {
     // Header
+    'app.subtitle': { ja: '化学工学計算ツール', en: 'Chemical engineering calculations' },
     'connecting': { ja: '接続中...', en: 'Connecting...' },
     'online': { ja: 'オンライン', en: 'Online' },
     'offline': { ja: 'オフライン', en: 'Offline' },
@@ -76,6 +77,7 @@ const I18N = {
     'tab.absorption': { ja: 'ガス吸収', en: 'Absorption' },
     'tab.lcoh': { ja: '水素原価', en: 'LCOH' },
     'tab.dashboard': { ja: 'ダッシュボード', en: 'Dashboard' },
+    'tab.flowsheet': { ja: 'プロセスビルダー', en: 'Process builder' },
     // Buttons
     'btn.calculate': { ja: '計算実行', en: 'Calculate' },
     'btn.export_csv': { ja: 'CSV出力', en: 'Export CSV' },
@@ -100,7 +102,7 @@ const I18N = {
     'msg.no_suggestions': { ja: '提案はありません', en: 'No suggestions available' },
     'msg.suggestions_applied': { ja: 'すべて適用しました', en: 'All suggestions applied' },
     // Labels
-    'label.parameters': { ja: '計算パラメータ', en: 'Calculation Parameters' },
+    'label.parameters': { ja: '計算条件', en: 'Inputs' },
     'label.results': { ja: '計算結果', en: 'Results' },
     'label.history': { ja: '計算履歴', en: 'History' },
     'label.stages': { ja: '段', en: 'stages' },
@@ -112,6 +114,218 @@ const I18N = {
     'label.range': { ja: '範囲', en: 'Range' },
     'label.case_count': { ja: 'ケース数', en: 'Cases' },
     'label.mixed_type_note': { ja: '異なる計算タイプが混在しています。同一タイプのケースをフィルタすると正確な比較が可能です。', en: 'Mixed calculation types selected. Filter by type for meaningful comparison.' },
+    // Static page copy (index.html data-i18n keys)
+    'f.substance': { ja: "物質名", en: "Substance" },
+    'f.property': { ja: "物性", en: "Property" },
+    'p.vapor_pressure': { ja: "蒸気圧", en: "Vapor pressure" },
+    'p.liquid_density': { ja: "液密度", en: "Liquid density" },
+    'p.liquid_viscosity': { ja: "液粘度", en: "Liquid viscosity" },
+    'p.heat_of_vaporization': { ja: "蒸発潜熱", en: "Heat of vaporization" },
+    'p.surface_tension': { ja: "表面張力", en: "Surface tension" },
+    'p.boiling_point': { ja: "沸点", en: "Boiling point" },
+    'f.temperature': { ja: "温度", en: "Temperature" },
+    'f.pressure': { ja: "圧力", en: "Pressure" },
+    'btn.calc_property': { ja: "物性値を計算", en: "Calculate property" },
+    'f.light_component': { ja: "低沸点成分", en: "Light component" },
+    'f.heavy_component': { ja: "高沸点成分", en: "Heavy component" },
+    'f.feed_flow_kmolh': { ja: "原料流量 (kmol/h)", en: "Feed flow rate (kmol/h)" },
+    'f.feed_comp_molfrac': { ja: "原料組成 (低沸点成分のモル分率)", en: "Feed composition (light-key mole fraction)" },
+    'f.distillate_purity': { ja: "留出液純度 (モル分率)", en: "Distillate purity (mole fraction)" },
+    'f.bottoms_purity': { ja: "缶出液純度 (モル分率)", en: "Bottoms purity (mole fraction)" },
+    'f.reflux_factor': { ja: "還流比 / 最小還流比 (R/Rmin)", en: "Reflux ratio factor (R/Rmin)" },
+    'btn.calc_distillation': { ja: "蒸留塔を設計", en: "Design column" },
+    'btn.show_txy': { ja: "T-x-y線図を表示", en: "Show T-x-y diagram" },
+    'h.txy': { ja: "T-x-y線図", en: "T-x-y diagram" },
+    'h.import': { ja: "パラメータ読込", en: "Import parameters" },
+    'imp.drop': { ja: "JSONファイルをここにドロップ", en: "Drop a JSON file here" },
+    'imp.browse': { ja: "またはクリックしてファイルを選択", en: "or click to choose a file" },
+    'imp.preview': { ja: "読込内容", en: "Contents" },
+    'btn.cancel': { ja: "キャンセル", en: "Cancel" },
+    'btn.import_fill': { ja: "読み込んで入力欄に反映", en: "Import and fill form" },
+    'f.components': { ja: "成分 (カンマ区切り)", en: "Components (comma-separated)" },
+    'f.feed_flow_mols': { ja: "原料流量 (mol/s)", en: "Feed flow rate (mol/s)" },
+    'f.feed_comp': { ja: "原料組成 (第1成分のモル分率)", en: "Feed composition (first-component mole fraction)" },
+    'f.distillate_comp': { ja: "留出液組成 (第1成分のモル分率)", en: "Distillate composition (first-component mole fraction)" },
+    'f.bottoms_comp': { ja: "缶出液組成 (第1成分のモル分率)", en: "Bottoms composition (first-component mole fraction)" },
+    'btn.calc_mass_balance': { ja: "物質収支を計算", en: "Calculate balance" },
+    'f.flow_mols': { ja: "流量 (mol/s)", en: "Flow rate (mol/s)" },
+    'f.t_in': { ja: "入口温度 (K)", en: "Inlet temperature (K)" },
+    'f.t_out': { ja: "出口温度 (K)", en: "Outlet temperature (K)" },
+    'f.pressure_pa': { ja: "圧力 (Pa)", en: "Pressure (Pa)" },
+    'f.efficiency': { ja: "熱効率 (0–1)", en: "Thermal efficiency (0–1)" },
+    'btn.calc_heat_balance': { ja: "熱負荷を計算", en: "Calculate heat duty" },
+    'f.solute': { ja: "溶質", en: "Solute" },
+    'f.carrier': { ja: "原溶媒", en: "Carrier (feed solvent)" },
+    'f.ext_solvent': { ja: "抽剤", en: "Extraction solvent" },
+    'f.feed_comp_solute': { ja: "原料組成 (溶質のモル分率)", en: "Feed composition (solute mole fraction)" },
+    'f.solvent_flow': { ja: "抽剤流量 (kmol/h)", en: "Solvent flow rate (kmol/h)" },
+    'f.temperature_k': { ja: "温度 (K)", en: "Temperature (K)" },
+    'f.stages_opt': { ja: "段数 (任意)", en: "Number of stages (optional)" },
+    'f.recovery': { ja: "目標抽出率 (0–1)", en: "Target recovery (0–1)" },
+    'btn.calc_extraction': { ja: "抽出を計算", en: "Calculate extraction" },
+    'f.gas_component': { ja: "吸収成分", en: "Absorbed component" },
+    'f.carrier_gas': { ja: "同伴ガス", en: "Carrier gas" },
+    'f.abs_solvent': { ja: "吸収液", en: "Solvent" },
+    'f.gas_flow': { ja: "ガス流量 (kmol/h)", en: "Gas flow rate (kmol/h)" },
+    'f.y_in': { ja: "入口ガス組成 (吸収成分のモル分率)", en: "Inlet gas composition (mole fraction)" },
+    'f.liquid_flow_opt': { ja: "吸収液流量 (kmol/h, 任意)", en: "Liquid flow rate (kmol/h, optional)" },
+    'f.removal': { ja: "目標除去率 (0–1)", en: "Target removal (0–1)" },
+    'btn.calc_absorption': { ja: "吸収を計算", en: "Calculate absorption" },
+    'f.method': { ja: "製造方法", en: "Production method" },
+    'm.pem_electrolysis': { ja: "PEM形水電解", en: "PEM electrolysis" },
+    'm.alkaline_electrolysis': { ja: "アルカリ水電解", en: "Alkaline electrolysis" },
+    'm.soec_electrolysis': { ja: "固体酸化物形電解 (SOEC)", en: "Solid oxide electrolysis (SOEC)" },
+    'm.smr': { ja: "水蒸気改質 SMR (グレー水素)", en: "Steam methane reforming (grey)" },
+    'm.smr_ccs': { ja: "SMR + CCS (ブルー水素)", en: "SMR + CCS (blue)" },
+    'm.atr_ccs': { ja: "自己熱改質 ATR + CCS (ブルー水素)", en: "Autothermal reforming + CCS (blue)" },
+    'f.capacity': { ja: "設備容量 (MW)", en: "Capacity (MW)" },
+    'f.capex_per_kw': { ja: "設備単価 (EUR/kW)", en: "CAPEX (EUR/kW)" },
+    'f.capex_subsidy_pct': { ja: "設備補助率 (%)", en: "CAPEX subsidy (%)" },
+    'f.capex_subsidy_amt': { ja: "設備補助額 (EUR)", en: "CAPEX subsidy amount (EUR)" },
+    'f.elec_price': { ja: "電力単価 (EUR/MWh)", en: "Electricity price (EUR/MWh)" },
+    'f.gas_price': { ja: "天然ガス単価 (EUR/MWh)", en: "Natural gas price (EUR/MWh)" },
+    'f.hours': { ja: "年間稼働時間 (h/年)", en: "Operating hours (h/year)" },
+    'f.downtime': { ja: "計画停止日数 (日/年)", en: "Maintenance downtime (days/year)" },
+    'f.opex_pct': { ja: "固定運転費 (設備費に対する%)", en: "Fixed OPEX (% of CAPEX)" },
+    'f.labor': { ja: "人件費 (EUR/年)", en: "Labor cost (EUR/year)" },
+    'f.maint_cost': { ja: "保守費 (EUR/年)", en: "Maintenance cost (EUR/year)" },
+    'f.discount': { ja: "割引率 (%)", en: "Discount rate (%)" },
+    'f.lifetime': { ja: "事業期間 (年)", en: "Project lifetime (years)" },
+    'f.carbon_price': { ja: "炭素価格 (EUR/t-CO₂)", en: "Carbon price (EUR/t CO₂)" },
+    'f.subsidy': { ja: "生産補助 (EUR/kg-H₂)", en: "Production subsidy (EUR/kg H₂)" },
+    'btn.calc_lcoh': { ja: "LCOHを計算", en: "Calculate LCOH" },
+    'h.saved_cases': { ja: "保存済みケース", en: "Saved cases" },
+    'opt.all_types': { ja: "すべての計算", en: "All types" },
+    'empty.title': { ja: "まだ計算していません", en: "No results yet" },
+    'empty.desc': { ja: "左で計算の種類を選び、条件を入力して実行してください。", en: "Pick a calculation on the left, enter the inputs and run it." },
+    'btn.goal_seek': { ja: "ゴールシーク", en: "Goal seek" },
+    'btn.mermaid': { ja: "Mermaid図", en: "Mermaid diagram" },
+    'btn.clear': { ja: "クリア", en: "Clear" },
+    'btn.close': { ja: "閉じる", en: "Close" },
+    'btn.template': { ja: "入力テンプレート", en: "Prompt template" },
+    'btn.show_steps': { ja: "計算過程を表示", en: "Show calculation steps" },
+    'btn.download_report': { ja: "レポート出力", en: "Download report" },
+    'btn.steps': { ja: "計算過程を表示", en: "Show calculation steps" },
+    'btn.report': { ja: "レポート出力", en: "Download report" },
+    'btn.save_short': { ja: "ダッシュボード保存", en: "Save to dashboard" },
+    'h.warnings': { ja: "注意", en: "Warnings" },
+    'r.temperature': { ja: "温度", en: "Temperature" },
+    'r.pressure': { ja: "圧力", en: "Pressure" },
+    'h.temp_dependence': { ja: "温度依存性", en: "Temperature dependence" },
+    'btn.plot': { ja: "描画", en: "Plot" },
+    'svg.condenser': { ja: "凝縮器", en: "Condenser" },
+    'svg.reboiler': { ja: "リボイラー", en: "Reboiler" },
+    'svg.feed': { ja: "原料", en: "Feed" },
+    'svg.distillate': { ja: "留出液", en: "Distillate" },
+    'svg.bottoms': { ja: "缶出液", en: "Bottoms" },
+    'r.stages_incl_reboiler': { ja: "理論段数 (リボイラー含む)", en: "Theoretical stages (incl. reboiler)" },
+    'r.feed_stage': { ja: "原料供給段", en: "Feed stage" },
+    'r.reflux': { ja: "還流比", en: "Reflux ratio" },
+    'r.diameter': { ja: "塔径", en: "Column diameter" },
+    'th.equipment': { ja: "機器", en: "Equipment" },
+    'th.heat_duty': { ja: "熱負荷", en: "Heat duty" },
+    'r.qc': { ja: "凝縮器 Qc", en: "Condenser Qc" },
+    'r.qr': { ja: "リボイラー Qr", en: "Reboiler Qr" },
+    'svg.process': { ja: "プロセス", en: "Process" },
+    'svg.unit': { ja: "ユニット", en: "Unit" },
+    'r.closure': { ja: "収支閉合率", en: "Mass closure" },
+    'svg.hx': { ja: "熱交換器", en: "Heat exchanger" },
+    'svg.inlet': { ja: "入口", en: "Inlet" },
+    'svg.outlet': { ja: "出口", en: "Outlet" },
+    'r.sensible': { ja: "顕熱", en: "Sensible heat" },
+    'r.latent': { ja: "潜熱", en: "Latent heat" },
+    'r.total_duty': { ja: "熱負荷 (理論)", en: "Total duty" },
+    'r.actual_duty': { ja: "所要熱量 (効率考慮)", en: "Actual duty" },
+    'th.phase': { ja: "相の状態", en: "Phase" },
+    'th.value': { ja: "値", en: "Value" },
+    'r.phase_in': { ja: "入口の相", en: "Inlet phase" },
+    'r.phase_out': { ja: "出口の相", en: "Outlet phase" },
+    'r.bp': { ja: "沸点", en: "Boiling point" },
+    'r.phase_change': { ja: "相変化", en: "Phase change" },
+    'svg.ext_column': { ja: "抽出塔", en: "Extraction column" },
+    'svg.feed_f': { ja: "原料 F", en: "Feed F" },
+    'svg.solvent_s': { ja: "抽剤 S", en: "Solvent S" },
+    'svg.raffinate_r': { ja: "抽残液 R", en: "Raffinate R" },
+    'svg.extract_e': { ja: "抽出液 E", en: "Extract E" },
+    'r.recovery': { ja: "抽出率", en: "Recovery" },
+    'r.stages': { ja: "段数", en: "Stages" },
+    'r.ext_factor': { ja: "抽出因子 E", en: "Extraction factor E" },
+    'r.dist_coef': { ja: "分配係数 m", en: "Distribution coefficient m" },
+    'th.stream': { ja: "流れ", en: "Stream" },
+    'th.flow_kmolh': { ja: "流量 (kmol/h)", en: "Flow (kmol/h)" },
+    'th.solute_comp': { ja: "溶質モル分率", en: "Solute mole fraction" },
+    'row.solvent': { ja: "抽剤", en: "Solvent" },
+    'row.raffinate': { ja: "抽残液", en: "Raffinate" },
+    'row.extract': { ja: "抽出液", en: "Extract" },
+    'svg.abs_tower': { ja: "吸収塔", en: "Absorption tower" },
+    'row.gas_in': { ja: "入口ガス", en: "Gas in" },
+    'row.gas_out': { ja: "出口ガス", en: "Gas out" },
+    'row.liq_in': { ja: "入口液", en: "Liquid in" },
+    'row.liq_out': { ja: "出口液", en: "Liquid out" },
+    'r.removal': { ja: "除去率", en: "Removal" },
+    'r.abs_factor': { ja: "吸収因子 A", en: "Absorption factor A" },
+    'r.lg': { ja: "液ガス比 L/G", en: "L/G ratio" },
+    'th.comp': { ja: "モル分率", en: "Mole fraction" },
+    'r.absorbed': { ja: "吸収量", en: "Absorbed amount" },
+    'h.lcoh': { ja: "水素製造原価 (LCOH)", en: "Levelized cost of hydrogen" },
+    'r.lcoh': { ja: "均等化水素製造原価", en: "Levelized cost of hydrogen" },
+    'h.cost_breakdown': { ja: "コスト内訳", en: "Cost breakdown" },
+    'r.annual_prod': { ja: "年間生産量", en: "Annual production" },
+    'u.t_per_year': { ja: "t/年", en: "t/year" },
+    'r.total_capex': { ja: "総設備費", en: "Total CAPEX" },
+    'r.energy_eff': { ja: "エネルギー効率", en: "Energy efficiency" },
+    'r.co2': { ja: "CO₂排出原単位", en: "CO₂ intensity" },
+    'th.cost_item': { ja: "コスト項目", en: "Cost component" },
+    'th.share': { ja: "構成比", en: "Share" },
+    'c.capex': { ja: "設備費 (CAPEX)", en: "CAPEX" },
+    'c.energy': { ja: "エネルギー費", en: "Energy" },
+    'c.opex': { ja: "固定運転費", en: "Fixed OPEX" },
+    'c.labor': { ja: "人件費", en: "Labor" },
+    'c.maintenance': { ja: "保守費", en: "Maintenance" },
+    'c.stack': { ja: "スタック交換費", en: "Stack replacement" },
+    'c.water': { ja: "用水費", en: "Water" },
+    'c.carbon': { ja: "炭素コスト", en: "Carbon cost" },
+    'c.revenue': { ja: "副産物収入・補助", en: "Revenue / subsidy" },
+    'h.sensitivity': { ja: "感度分析", en: "Sensitivity analysis" },
+    'sens.elec': { ja: "電力単価", en: "Electricity price" },
+    'sens.capex': { ja: "設備単価", en: "CAPEX" },
+    'sens.hours': { ja: "稼働時間", en: "Operating hours" },
+    'h.compare': { ja: "ケース比較", en: "Case comparison" },
+    'h.compare_hint': { ja: "左の一覧から比較するケースを選んでください", en: "Select cases on the left to compare" },
+    'h.cost_compare': { ja: "コスト内訳の比較", en: "Cost breakdown comparison" },
+    'h.detail_compare': { ja: "詳細比較", en: "Detailed comparison" },
+    'th.case_name': { ja: "ケース名", en: "Case" },
+    'th.type': { ja: "計算の種類", en: "Type" },
+    'th.main_result': { ja: "主な結果", en: "Main result" },
+    'th.details': { ja: "詳細", en: "Details" },
+    'th.actions': { ja: "操作", en: "Actions" },
+    'btn.export_chart': { ja: "グラフを画像で保存", en: "Save chart as image" },
+    'fb.title': { ja: "フィードバック", en: "Feedback" },
+    'fb.category': { ja: "種類", en: "Category" },
+    'fb.bug': { ja: "不具合", en: "Bug" },
+    'fb.feature': { ja: "機能の要望", en: "Feature request" },
+    'fb.question': { ja: "質問", en: "Question" },
+    'fb.other': { ja: "その他", en: "Other" },
+    'fb.name': { ja: "名前", en: "Name" },
+    'fb.optional': { ja: "(任意)", en: "(optional)" },
+    'fb.message': { ja: "内容", en: "Message" },
+    'fb.send': { ja: "送信", en: "Send" },
+    'fb.thanks': { ja: "送信しました。ありがとうございます。", en: "Sent. Thank you." },
+    'ft.api_docs': { ja: "APIドキュメント", en: "API documentation" },
+    'ft.powered': { ja: "物性データ: thermo / chemicals", en: "Property data: thermo / chemicals" },
+    'ph.substance': { ja: "例: ethanol", en: "e.g. ethanol" },
+    'ph.stages': { ja: "空欄なら目標抽出率から計算", en: "Leave empty to size from target recovery" },
+    'ph.liquid_flow': { ja: "空欄なら自動で計算", en: "Calculated if left empty" },
+    'ph.capex': { ja: "空欄なら製造方法の標準値", en: "Method default if left empty" },
+    'ph.anonymous': { ja: "匿名", en: "Anonymous" },
+    'ph.feedback': { ja: "気づいた点や要望を書いてください", en: "What should we know?" },
+    'tt.help': { ja: "ヘルプ", en: "Help" },
+    'tt.lang': { ja: "表示言語を切替", en: "Switch language" },
+    'tt.import': { ja: "JSONからパラメータを読込", en: "Import parameters from JSON" },
+    'tt.theme': { ja: "表示テーマを切替", en: "Switch theme" },
+    'tt.stacked': { ja: "積み上げ", en: "Stacked" },
+    'tt.stacked100': { ja: "構成比", en: "100% stacked" },
+    'tt.feedback': { ja: "フィードバック", en: "Feedback" },
     // Dashboard confirm
     'confirm.delete_case': { ja: 'このケースを削除しますか？', en: 'Delete this case?' },
     'confirm.clear_all': { ja: '全ケースを削除しますか？元に戻せません。', en: 'Delete all saved cases? This cannot be undone.' },
@@ -123,18 +337,44 @@ function t(key) {
     return entry[currentLang] || entry['ja'] || key;
 }
 
+// Inline pair for strings built in JavaScript (toasts, generated rows).
+function tr(ja, en) {
+    return currentLang === 'en' ? en : ja;
+}
+
+// Static markup carries data-i18n (text), data-i18n-placeholder, data-i18n-title
+// and data-i18n-aria (aria-label). Elements filled by a calculation are left alone
+// and pick up the new language on the next run.
+// Replace an element's own text but keep child elements (form labels get a
+// tooltip trigger appended after load).
+function setOwnText(el, text) {
+    if (!el.children.length) { el.textContent = text; return; }
+    const node = [...el.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (node) node.textContent = text;
+    else el.insertBefore(document.createTextNode(text), el.firstChild);
+}
+
+function applyLanguage() {
+    document.documentElement.lang = currentLang;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        setOwnText(el, t(el.getAttribute('data-i18n')));
+    });
+    const attrs = [['data-i18n-placeholder', 'placeholder'], ['data-i18n-title', 'title'], ['data-i18n-aria', 'aria-label']];
+    attrs.forEach(([data, attr]) => {
+        document.querySelectorAll(`[${data}]`).forEach(el => {
+            el.setAttribute(attr, t(el.getAttribute(data)));
+        });
+    });
+    const btn = document.getElementById('lang-toggle');
+    if (btn) btn.textContent = currentLang === 'ja' ? 'EN' : 'JA';
+}
+
 function setLanguage(lang) {
     currentLang = lang;
     localStorage.setItem('chemeng_lang', lang);
-    // Update elements with data-i18n attribute
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        el.textContent = t(key);
-    });
-    // Update language toggle button
-    const btn = document.getElementById('lang-toggle');
-    if (btn) btn.textContent = lang === 'ja' ? 'EN' : 'JA';
+    applyLanguage();
     // Refresh dynamic components that use t()
+    if (typeof checkStatus === 'function') checkStatus();
     if (typeof updateCompareButton === 'function') updateCompareButton();
     if (typeof renderDashboardCaseList === 'function') renderDashboardCaseList();
 }

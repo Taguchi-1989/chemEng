@@ -128,7 +128,7 @@ function updateLoadingProgress(current, total) {
     const textEl = document.getElementById('loading-progress-text');
     if (textEl) textEl.textContent = `${current} / ${total}`;
     const msgEl = document.getElementById('loading-text');
-    if (msgEl) msgEl.textContent = `Processing ${current}/${total}...`;
+    if (msgEl) msgEl.textContent = tr(`計算中 ${current}/${total}`, `Running ${current}/${total}`);
 }
 
 function showResult(type) {
@@ -149,187 +149,260 @@ function showResult(type) {
 }
 
 // ==================== Render Calculation Steps ====================
+// A step's name: numbered steps carry it in `title`, LCOH steps in `step` itself.
+function stepTitle(step) {
+    return step?.title || (typeof step?.step === 'string' ? step.step : '');
+}
+
+// Description, formula lines, symbolic values and result of one step. Shared by
+// the result panels and the report so both show the same derivation.
+function renderStepBody(step) {
+    const lines = [];
+    if (step.formula) lines.push(step.formula);
+    if (Array.isArray(step.formulas)) lines.push(...step.formulas);
+    else if (typeof step.formulas === 'string') lines.push(step.formulas);
+
+    // Multi-line derivations already show every substituted number, and their
+    // `values` repeat them in other units (W against kW in heat balance).
+    // List values only where the formula is symbolic.
+    const showValues = step.values && typeof step.values === 'object' && !Array.isArray(step.formulas);
+    const hasResult = step.result != null && step.result !== '';
+
+    return (step.description ? `<div class="step-desc">${escapeHtml(step.description)}</div>` : '')
+        + (lines.length ? `<div class="step-formula">${renderFormulaLines(lines)}</div>` : '')
+        + (showValues ? `<div class="step-formula">${renderValueLines(step.values)}</div>` : '')
+        + (hasResult ? `<div class="step-result">∴ ${escapeHtml(formatReportValue(step.result))}</div>` : '');
+}
+
 function renderSteps(steps) {
-    return steps.map(s => {
-        const stepNo = escapeHtml(s?.step);
-        const title = escapeHtml(s?.title);
-        const desc = s?.description ? `<div class="step-desc">${escapeHtml(s.description)}</div>` : '';
-        const formulas = Array.isArray(s?.formulas)
-            ? s.formulas.map(escapeHtml).join('<br>')
-            : escapeHtml(s?.formulas ?? '');
-        return `
-            <div class="step-item">
-                <div class="step-title">Step ${stepNo}: ${title}</div>
-                ${desc}
-                <div class="step-formula">${formulas}</div>
-            </div>
-        `;
-    }).join('');
+    return steps.map((s, i) => `
+        <div class="step-item">
+            <div class="step-title">(${i + 1}) ${escapeHtml(stepTitle(s))}</div>
+            ${renderStepBody(s || {})}
+        </div>`).join('');
 }
 
 // ==================== Report Generation ====================
+// Report styling: laid out like a Japanese design calculation sheet (設計計算書).
+// One stylesheet, scoped to .report-container, used both for the downloadable
+// HTML and for the PDF render (which injects it into the page temporarily).
+const REPORT_CSS = `
+.report-container {
+    max-width: 780px;
+    margin: 0 auto;
+    font-family: 'IBM Plex Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', sans-serif;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #1c2023;
+    background: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+.report-container * { box-sizing: border-box; margin: 0; padding: 0; }
+.report-container .title-block { position: static; z-index: auto; background: none; }
+.report-container .title-block {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    border: 1.5px solid #1c2023;
+    margin-bottom: 20px;
+}
+.report-container .tb-main {
+    padding: 10px 14px;
+    border-right: 1px solid #1c2023;
+}
+.report-container .tb-doc {
+    font-size: 11px;
+    color: #464d52;
+}
+.report-container .tb-main h1 {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+.report-container .tb-meta {
+    border-collapse: collapse;
+    font-size: 11px;
+    border-right: 1px solid #1c2023;
+}
+.report-container .tb-meta th,
+.report-container .tb-meta td {
+    padding: 3px 8px;
+    border-bottom: 1px solid #b4b9b8;
+    text-align: left;
+    white-space: nowrap;
+}
+.report-container .tb-meta tr:last-child th,
+.report-container .tb-meta tr:last-child td { border-bottom: none; }
+.report-container .tb-meta th { font-weight: 400; color: #464d52; }
+.report-container .tb-stamps {
+    border-collapse: collapse;
+    font-size: 11px;
+}
+.report-container .tb-stamps th {
+    width: 56px;
+    padding: 2px 0;
+    font-weight: 400;
+    text-align: center;
+    border-bottom: 1px solid #1c2023;
+}
+.report-container .tb-stamps th + th,
+.report-container .tb-stamps td + td { border-left: 1px solid #1c2023; }
+.report-container .tb-stamps td { height: 52px; }
+.report-container .section {
+    margin-bottom: 18px;
+    page-break-inside: avoid;
+}
+.report-container .section-title {
+    font-size: 14px;
+    font-weight: 600;
+    padding-bottom: 3px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #1c2023;
+}
+.report-container .sub-title {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 10px 0 4px;
+}
+.report-container table.kv {
+    width: 100%;
+    border-collapse: collapse;
+}
+.report-container table.kv th,
+.report-container table.kv td {
+    padding: 4px 6px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid #d4d7d6;
+}
+.report-container table.kv th {
+    width: 48%;
+    font-weight: 400;
+    color: #464d52;
+}
+.report-container ul.assumptions {
+    list-style: none;
+}
+.report-container ul.assumptions li {
+    padding: 3px 0 3px 1.2em;
+    text-indent: -1.2em;
+    border-bottom: 1px solid #d4d7d6;
+}
+.report-container ul.assumptions li::before {
+    content: '・';
+    display: inline-block;
+    width: 1.2em;
+    text-indent: 0;
+}
+.report-container .answer {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 4px 0 12px;
+    padding: 6px 6px 4px;
+    border-bottom: 3px double #1c2023;
+}
+.report-container .answer-label { color: #464d52; }
+.report-container .answer-value { font-size: 20px; font-weight: 600; }
+.report-container .answer-unit { font-size: 13px; font-weight: 400; margin-left: 4px; }
+.report-container .step {
+    padding: 6px 0 8px;
+    border-bottom: 1px solid #d4d7d6;
+    page-break-inside: avoid;
+}
+.report-container .step-title,
+.report-container .step-desc,
+.report-container .step-formula {
+    font-family: inherit;
+    font-size: 13px;
+    color: #1c2023;
+    background: none;
+    border-radius: 0;
+    padding: 0;
+}
+.report-container .step-title { font-weight: 600; margin-bottom: 2px; }
+.report-container .step-desc { margin-bottom: 4px; }
+.report-container div.step-formula { padding-left: 1.5em; }
+.report-container div.step-formula + div.step-formula { margin-top: 2px; color: #464d52; }
+.report-container .fl { min-height: 1.6em; }
+.report-container .fl-gap { height: 0.5em; }
+.report-container .katex { font-size: 1.05em; }
+.report-container .step-result { padding-left: 1.5em; margin-top: 4px; font-weight: 600; }
+.report-container pre {
+    font-family: 'IBM Plex Mono', Consolas, monospace;
+    font-size: 11px;
+    white-space: pre-wrap;
+}
+.report-container .footer {
+    margin-top: 20px;
+    padding-top: 6px;
+    border-top: 1px solid #1c2023;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #464d52;
+}
+`;
+
+const REPORT_TYPE_LABELS = {
+    property: '物性推算 / Property Estimation',
+    distillation: '蒸留塔設計 / Distillation Column Design',
+    mass_balance: '物質収支 / Mass Balance',
+    heat_balance: '熱収支 / Heat Balance',
+    extraction: '液液抽出 / Liquid-Liquid Extraction',
+    absorption: 'ガス吸収 / Gas Absorption',
+    lcoh: '水素製造原価 / LCOH (Levelized Cost of Hydrogen)'
+};
+
 function generateReport(type) {
     const data = lastCalculationData[type];
     if (!data) {
-        toast('No calculation data available', 'error');
+        toast(tr('先に計算を実行してください', 'Run a calculation first'), 'error');
         return;
     }
 
     const timestamp = new Date().toLocaleString('ja-JP');
-    const typeLabels = {
-        'property': '物性推算 / Property Estimation',
-        'distillation': '蒸留塔設計 / Distillation Column Design',
-        'mass_balance': '物質収支 / Mass Balance',
-        'heat_balance': '熱収支 / Heat Balance',
-        'extraction': '液液抽出 / Liquid-Liquid Extraction',
-        'absorption': 'ガス吸収 / Gas Absorption',
-        'lcoh': '水素製造原価 / LCOH (Levelized Cost of Hydrogen)'
-    };
+    const typeLabel = REPORT_TYPE_LABELS[type] || type;
 
     let html = `<!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChemEng Report - ${typeLabels[type] || type}</title>
+    <title>設計計算書 - ${escapeHtml(typeLabel)}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans+JP:wght@400;600&display=swap">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
     <style>
-        :root {
-            --primary: #0d9488;
-            --bg: #ffffff;
-            --card-bg: #f8fafc;
-            --text: #1e293b;
-            --text-muted: #64748b;
-            --border: #e2e8f0;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Segoe UI', 'Hiragino Sans', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-            padding: 2rem;
-        }
-        .report-container {
-            max-width: 900px;
-            margin: 0 auto;
-        }
-        .report-header {
-            text-align: center;
-            margin-bottom: 2rem;
-            padding-bottom: 1rem;
-            border-bottom: 2px solid var(--primary);
-        }
-        .report-header h1 {
-            color: var(--primary);
-            font-size: 1.8rem;
-            margin-bottom: 0.5rem;
-        }
-        .report-header .subtitle {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-        .section {
-            background: var(--card-bg);
-            border-radius: 12px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-            border: 1px solid var(--border);
-        }
-        .section-title {
-            color: var(--primary);
-            font-size: 1.1rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-            padding-bottom: 0.5rem;
-            border-bottom: 1px solid var(--border);
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 0.5rem 0;
-        }
-        th, td {
-            padding: 0.75rem;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-        }
-        th {
-            color: var(--text-muted);
-            font-weight: 500;
-            font-size: 0.85rem;
-        }
-        td {
-            font-family: 'Consolas', monospace;
-        }
-        .highlight {
-            background: linear-gradient(135deg, #14b8a6, #06b6d4);
-            color: white;
-            padding: 1.5rem;
-            border-radius: 12px;
-            text-align: center;
-            margin-bottom: 1.5rem;
-        }
-        .highlight-value {
-            font-size: 2.5rem;
-            font-weight: 700;
-        }
-        .highlight-label {
-            font-size: 0.9rem;
-            opacity: 0.9;
-        }
-        .step {
-            background: rgba(20, 184, 166, 0.1);
-            border-left: 3px solid var(--primary);
-            padding: 1rem;
-            margin: 0.75rem 0;
-            border-radius: 0 8px 8px 0;
-        }
-        .step-title {
-            font-weight: 600;
-            color: var(--primary);
-            margin-bottom: 0.5rem;
-        }
-        .step-formula {
-            font-family: 'Consolas', monospace;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-        .step-result {
-            color: var(--primary);
-            font-weight: 500;
-            margin-top: 0.5rem;
-        }
-        .footer {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            margin-top: 2rem;
-            padding-top: 1rem;
-            border-top: 1px solid var(--border);
-        }
-        @media print {
-            body { background: white; color: #1e293b; }
-            .section { border: 1px solid #e2e8f0; }
-            .highlight { background: #14b8a6; }
-        }
+        body { margin: 0; padding: 24px; background: #ffffff; }
+        @page { size: A4; margin: 15mm; }
+        @media print { body { padding: 0; } }
+        ${REPORT_CSS}
     </style>
 </head>
 <body>
     <div class="report-container">
-        <div class="report-header">
-            <h1>ChemEng 計算レポート</h1>
-            <div class="subtitle">${typeLabels[type] || type}</div>
-            <div class="subtitle">Generated: ${timestamp}</div>
-        </div>
+        <header class="title-block">
+            <div class="tb-main">
+                <div class="tb-doc">設計計算書</div>
+                <h1>${escapeHtml(typeLabel)}</h1>
+            </div>
+            <table class="tb-meta">
+                <tr><th>作成日時</th><td>${escapeHtml(timestamp)}</td></tr>
+                <tr><th>計算ツール</th><td>ChemEng</td></tr>
+                <tr><th>物性ライブラリ</th><td>thermo / chemicals</td></tr>
+            </table>
+            <table class="tb-stamps">
+                <tr><th>承認</th><th>照査</th><th>作成</th></tr>
+                <tr><td></td><td></td><td></td></tr>
+            </table>
+        </header>
 `;
-    // Add type-specific content
     html += generateReportContent(type, data);
 
     html += `
         <div class="footer">
-            <p>Generated by ChemEng - Chemical Engineering Laboratory</p>
-            <p>Powered by thermo/chemicals library</p>
+            <span>ChemEng ${escapeHtml(typeLabel)}</span>
+            <span>${escapeHtml(timestamp)}</span>
         </div>
     </div>
 </body>
@@ -381,7 +454,8 @@ function getAssumptions(type, params) {
         ],
         lcoh: [
             '均等化原価法 (Levelized Cost) による経済評価 / Levelized cost methodology',
-            `割引率 ${((params.discount_rate || 0.08) * 100).toFixed(1)}% で資本回収係数を計算 / CRF calculated at given discount rate`,
+            // discount_rate is already a percent (schema: unit "%", default 6.0).
+            `割引率 ${Number(params.discount_rate ?? 6).toFixed(1)}% で資本回収係数を計算 / CRF calculated at given discount rate`,
             `プロジェクト期間 ${params.project_lifetime || 20} 年 / Project lifetime applied`,
             'インフレ・為替変動は考慮しない / Inflation and exchange rate fluctuations not considered',
         ],
@@ -389,106 +463,154 @@ function getAssumptions(type, params) {
     return [...common, ...(specific[type] || [])];
 }
 
+// Keys the report never lists as plain rows: shown elsewhere, or a copy of the inputs.
+const REPORT_SKIP_KEYS = ['calculation_steps', 'sensitivity_data', 'lcoh_breakdown', 'conditions'];
+
+// Labels for keys inside nested outputs (phase_info, balance_check, annual_costs).
+const REPORT_NESTED_LABELS = {
+    inlet_phase: '入口相 / Inlet Phase',
+    outlet_phase: '出口相 / Outlet Phase',
+    boiling_point: '沸点 / Boiling Point (K)',
+    has_phase_change: '相変化 / Phase Change',
+    flow_rate: '流量 / Flow Rate',
+    composition: '組成 / Composition',
+    component_flows: '成分流量 / Component Flows',
+    inlet: '入口 / Inlet',
+    outlet: '出口 / Outlet',
+    difference: '差分 / Difference',
+    relative_error: '相対誤差 / Relative Error',
+    capex_annualized: '設備費（年換算）/ CAPEX (annualized)',
+    energy: 'エネルギー費 / Energy',
+    fixed_opex: '固定運転費 / Fixed OPEX',
+    labor: '人件費 / Labor',
+    maintenance: '保守費 / Maintenance',
+    stack_replacement: 'スタック交換費 / Stack Replacement',
+    water: '用水費 / Water',
+    carbon: '炭素コスト / Carbon Cost',
+    revenue: '収入 / Revenue',
+    total: '合計 / Total'
+};
+
+// Readable names for coded input values.
+const REPORT_VALUE_LABELS = {
+    production_method: {
+        pem_electrolysis: 'PEM電解 / PEM Electrolysis',
+        alkaline_electrolysis: 'アルカリ電解 / Alkaline Electrolysis',
+        soec_electrolysis: 'SOEC電解 / SOEC Electrolysis',
+        smr: '水蒸気改質 / SMR (Gray H₂)',
+        smr_ccs: '水蒸気改質＋CCS / SMR + CCS (Blue H₂)',
+        atr_ccs: '自己熱改質＋CCS / ATR + CCS (Blue H₂)'
+    },
+    phase: { liquid: '液相 / liquid', vapor: '気相 / vapor', unknown: '不明 / unknown' }
+};
+
+// Fallback label for a key with no entry: "feed_stage" -> "feed stage".
+function humanizeKey(key) {
+    return REPORT_NESTED_LABELS[key] || String(key).replace(/_/g, ' ');
+}
+
+const PROPERTY_NAMES_JA = {
+    vapor_pressure: '蒸気圧', liquid_density: '液密度', liquid_viscosity: '液粘度',
+    heat_of_vaporization: '蒸発熱', surface_tension: '表面張力', boiling_point: '沸点'
+};
+
+// "蒸気圧 / Vapor Pressure" for a property code.
+function propertyLabel(code) {
+    const en = typeof PROPERTIES !== 'undefined' && PROPERTIES[code] ? PROPERTIES[code].name : humanizeKey(code);
+    return PROPERTY_NAMES_JA[code] ? `${PROPERTY_NAMES_JA[code]} / ${en}` : en;
+}
+
+// A value as the report shows it: coded values by name, numbers formatted.
+function reportValue(key, value) {
+    if (key === 'property' && typeof value === 'string') return propertyLabel(value);
+    if (REPORT_VALUE_LABELS[key]?.[value]) return REPORT_VALUE_LABELS[key][value];
+    if (/_phase$/.test(key) && REPORT_VALUE_LABELS.phase[value]) return REPORT_VALUE_LABELS.phase[value];
+    return formatReportValue(value);
+}
+
 function generateReportContent(type, data) {
     const { params, result } = data;
     let html = '';
-
-    // 1. Input Parameters Section
-    html += '<div class="section"><div class="section-title">1. 計算条件 / Input Conditions</div><table>';
+    let sectionNo = 0;
+    const openSection = (title) => `<div class="section"><div class="section-title">${++sectionNo}. ${escapeHtml(title)}</div>`;
+    const kvRow = (label, value) => `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`;
     const paramLabels = getParamLabels(type);
+    const outputLabels = getOutputLabels(type);
+
+    // Input conditions
+    html += openSection('計算条件 / Input Conditions') + '<table class="kv">';
     for (const [key, value] of Object.entries(params)) {
-        const label = paramLabels[key] || key;
-        html += `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(formatValue(value))}</td></tr>`;
+        html += kvRow(paramLabels[key] || humanizeKey(key), reportValue(key, value));
     }
     html += '</table></div>';
 
-    // 2. Assumptions Section
-    const assumptions = getAssumptions(type, params);
-    html += '<div class="section"><div class="section-title">2. 前提条件・仮定 / Assumptions</div><ul style="list-style:none;padding:0;">';
-    assumptions.forEach(a => {
-        html += `<li style="padding:0.4rem 0;border-bottom:1px solid var(--border);font-size:0.9rem;">• ${escapeHtml(a)}</li>`;
+    // Assumptions
+    html += openSection('前提条件・仮定 / Assumptions') + '<ul class="assumptions">';
+    getAssumptions(type, params).forEach(a => {
+        html += `<li>${escapeHtml(a)}</li>`;
     });
     html += '</ul></div>';
 
-    // 3. Main Result (type-specific highlight)
-    html += generateMainResult(type, result);
-
-    // 4. Detailed Output Parameters
+    // Results: the headline answer first, then every scalar output
     if (result) {
-        html += '<div class="section"><div class="section-title">3. 計算結果詳細 / Detailed Results</div><table>';
-        const outputLabels = getOutputLabels(type);
+        html += openSection('計算結果 / Results');
+        html += generateMainResult(type, result);
+        html += '<table class="kv">';
         for (const [key, value] of Object.entries(result)) {
-            if (key === 'calculation_steps' || key === 'sensitivity_data' || key === 'lcoh_breakdown' || key === 'annual_costs') continue;
-            if (typeof value === 'object') continue;
-            const label = outputLabels[key] || key;
-            html += `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(formatValue(value))}</td></tr>`;
+            if (REPORT_SKIP_KEYS.includes(key)) continue;
+            if (value !== null && typeof value === 'object') continue;
+            html += kvRow(outputLabels[key] || humanizeKey(key), reportValue(key, value));
         }
         html += '</table></div>';
     }
 
-    // 5. Object Outputs Section (e.g., annual_costs)
+    // LCOH cost breakdown
+    if (type === 'lcoh' && result?.lcoh_breakdown) {
+        const breakdownLabels = {
+            capex: '設備費 / CAPEX',
+            energy: 'エネルギー費 / Energy',
+            opex: '固定運転費 / Fixed OPEX',
+            labor: '人件費 / Labor',
+            maintenance: '保守費 / Maintenance',
+            stack_replacement: 'スタック交換費 / Stack Replacement',
+            water: '用水費 / Water',
+            carbon: '炭素コスト / Carbon Cost',
+            revenue_offset: '収入控除 / Revenue Offset'
+        };
+        html += openSection('コスト内訳 / Cost Breakdown (EUR/kg H₂)') + '<table class="kv">';
+        for (const [key, value] of Object.entries(result.lcoh_breakdown)) {
+            if (key === 'total') continue;
+            const num = Number(value);
+            html += kvRow(breakdownLabels[key] || humanizeKey(key), Number.isFinite(num) ? num.toFixed(3) : '-');
+        }
+        html += '</table></div>';
+    }
+
+    // Structured outputs (streams, balance checks, annual costs), flattened to rows
     if (result) {
-        const outputLabels = getOutputLabels(type);
-        const objectEntries = Object.entries(result).filter(([key, value]) => {
-            if (!value || typeof value !== 'object') return false;
-            if (key === 'calculation_steps' || key === 'sensitivity_data') return false;
-            if (key === 'lcoh_breakdown') return false;
-            return true;
-        });
+        const objectEntries = Object.entries(result).filter(([key, value]) =>
+            value !== null && typeof value === 'object' && !REPORT_SKIP_KEYS.includes(key));
         if (objectEntries.length) {
-            html += '<div class="section"><div class="section-title">Structured Outputs</div>';
+            html += openSection('内訳データ / Detailed Outputs');
             objectEntries.forEach(([key, value]) => {
-                const label = outputLabels[key] || key;
-                html += `<div class="section-title" style="margin-top:1rem;">${escapeHtml(label)}</div>`;
-                if (Array.isArray(value)) {
-                    html += `<pre>${escapeHtml(JSON.stringify(value, null, 2))}</pre>`;
-                } else {
-                    html += '<table>';
-                    for (const [k, v] of Object.entries(value)) {
-                        let displayVal = '-';
-                        if (v !== null && v !== undefined) {
-                            if (typeof v === 'number') {
-                                displayVal = formatValue(v);
-                            } else if (typeof v === 'object') {
-                                displayVal = JSON.stringify(v);
-                            } else {
-                                displayVal = String(v);
-                            }
-                        }
-                        html += `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(displayVal)}</td></tr>`;
-                    }
-                    html += '</table>';
-                }
+                html += `<div class="sub-title">${escapeHtml(outputLabels[key] || humanizeKey(key))}</div>`;
+                html += '<table class="kv">';
+                flattenForReport(value).forEach(([path, v, leafKey]) => {
+                    html += kvRow(path, reportValue(leafKey, v));
+                });
+                html += '</table>';
             });
             html += '</div>';
         }
     }
 
-    // 6. Calculation Steps (formulas and derivation)
+    // Calculation steps (formulas and derivation)
     if (result?.calculation_steps?.length) {
-        html += '<div class="section"><div class="section-title">4. 計算過程・導出 / Calculation Steps & Derivation</div>';
+        html += openSection('計算過程 / Calculation Steps');
         result.calculation_steps.forEach((step, i) => {
-            const formulaLines = [];
-            if (step.formula) formulaLines.push(step.formula);
-            if (step.formulas) formulaLines.push(...step.formulas);
-
-            const renderedFormulas = formulaLines
-                .filter(f => f && f.trim())
-                .map(f => renderFormula(f))
-                .join('<br>');
-
-            const renderedValues = step.values
-                ? Object.entries(step.values)
-                    .map(([k, v]) => renderFormula(`${k} = ${typeof v === 'number' ? v.toFixed(4) : String(v)}`))
-                    .join('<br>')
-                : '';
-
             html += `<div class="step">
-                <div class="step-title">Step ${i + 1}: ${escapeHtml(step.title || step.step || '')}</div>
-                ${step.description ? `<div style="margin-bottom:0.5rem;">${escapeHtml(step.description)}</div>` : ''}
-                ${renderedFormulas ? `<div class="step-formula">${renderedFormulas}</div>` : ''}
-                ${renderedValues ? `<div class="step-formula" style="margin-top:0.3rem;">${renderedValues}</div>` : ''}
-                ${step.result ? `<div class="step-result">→ ${escapeHtml(step.result)}</div>` : ''}
+                <div class="step-title">(${i + 1}) ${escapeHtml(stepTitle(step))}</div>
+                ${renderStepBody(step)}
             </div>`;
         });
         html += '</div>';
@@ -497,67 +619,77 @@ function generateReportContent(type, data) {
     return html;
 }
 
-function generateMainResult(type, result) {
-    if (!result) return '';
-    let html = '';
-
-    switch(type) {
-        case 'property':
-            html += `<div class="highlight">
-                <div class="highlight-label">${escapeHtml(result.property || 'Result')}</div>
-                <div class="highlight-value">${escapeHtml(formatValue(result.value))} ${escapeHtml(result.unit || '')}</div>
-            </div>`;
-            break;
-        case 'distillation':
-            html += `<div class="highlight">
-                <div class="highlight-label">理論段数 / Theoretical Stages</div>
-                <div class="highlight-value">${escapeHtml(String(result.actual_stages ?? result.theoretical_stages ?? '-'))}</div>
-            </div>`;
-            break;
-        case 'extraction':
-            html += `<div class="highlight">
-                <div class="highlight-label">抽出率 / Recovery</div>
-                <div class="highlight-value">${((result.recovery || 0) * 100).toFixed(1)}%</div>
-            </div>`;
-            break;
-        case 'absorption':
-            html += `<div class="highlight">
-                <div class="highlight-label">除去率 / Removal Efficiency</div>
-                <div class="highlight-value">${((result.removal_efficiency || 0) * 100).toFixed(1)}%</div>
-            </div>`;
-            break;
-        case 'lcoh':
-            html += `<div class="highlight">
-                <div class="highlight-label">Levelized Cost of Hydrogen</div>
-                <div class="highlight-value">${escapeHtml(result.lcoh != null ? result.lcoh.toFixed(2) : '-')} EUR/kg H2</div>
-            </div>`;
-            // Cost breakdown
-            if (result.lcoh_breakdown) {
-                html += '<div class="section"><div class="section-title">💰 コスト内訳 / Cost Breakdown</div><table>';
-                const breakdownLabels = {
-                    capex: 'CAPEX (設備投資)',
-                    energy: 'Energy (エネルギー)',
-                    opex: 'OPEX (運転費)',
-                    labor: 'Labor (Labor Cost)',
-                    maintenance: 'Maintenance (Maintenance Cost)',
-                    stack_replacement: 'Stack Replacement (スタック交換)',
-                    water: 'Water (水)',
-                    carbon: 'Carbon Cost (炭素コスト)',
-                    revenue_offset: 'Revenue Offset (収入控除)'
-                };
-                for (const [key, value] of Object.entries(result.lcoh_breakdown)) {
-                    if (key === 'total') continue;
-                    html += `<tr><th>${escapeHtml(breakdownLabels[key] || key)}</th><td>${escapeHtml(value != null ? value.toFixed(3) : '0')} EUR/kg H2</td></tr>`;
-                }
-                html += '</table></div>';
+// Nested outputs become "Feed：組成 / Composition：benzene" rows. Arrays of named records
+// (streams) use the record's name instead of its index.
+function flattenForReport(value, prefix = '') {
+    const rows = [];
+    // Full-width colon between levels: labels themselves already contain " / ".
+    const join = (key) => (prefix ? `${prefix}：${key}` : String(key));
+    if (Array.isArray(value)) {
+        if (value.every(v => v === null || typeof v !== 'object')) {
+            rows.push([prefix || '-', value, '']);
+            return rows;
+        }
+        value.forEach((item, i) => {
+            const name = item && typeof item === 'object' && item.name ? item.name : String(i + 1);
+            if (item && typeof item === 'object') {
+                const { name: _omit, ...rest } = item;
+                rows.push(...flattenForReport(item.name ? rest : item, join(name)));
+            } else {
+                rows.push([join(name), item, '']);
             }
-            break;
-        default:
-            break;
+        });
+        return rows;
     }
-    return html;
+    for (const [k, v] of Object.entries(value)) {
+        if (v !== null && typeof v === 'object') {
+            rows.push(...flattenForReport(v, join(humanizeKey(k))));
+        } else {
+            rows.push([join(humanizeKey(k)), v, k]);
+        }
+    }
+    return rows;
 }
 
+// The headline answer, underlined twice as on a hand calculation.
+// Values and units follow what the result panel shows on screen.
+function generateMainResult(type, result) {
+    if (!result) return '';
+    const answer = (label, value, unit = '') => `<div class="answer">
+        <span class="answer-label">${escapeHtml(label)}</span>
+        <span class="answer-value">${escapeHtml(value)}${unit ? `<span class="answer-unit">${escapeHtml(unit)}</span>` : ''}</span>
+    </div>`;
+    const num = (v, digits) => (v != null && Number.isFinite(Number(v))
+        ? Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+        : '-');
+    const pct = (v) => (v != null && Number.isFinite(Number(v)) ? (Number(v) * 100).toFixed(1) : '-');
+
+    switch (type) {
+        case 'property': {
+            const p = (typeof PROPERTIES !== 'undefined' && PROPERTIES[result.property]) || null;
+            const label = propertyLabel(result.property || 'value');
+            if (p && result.value != null) return answer(label, formatReportValue(result.value * p.factor), p.unit);
+            return answer(label, formatReportValue(result.value), result.unit || '');
+        }
+        case 'distillation':
+            // actual_stages = round(N) + 1, the reboiler counted as a stage.
+            return answer('理論段数（リボイラー含む）/ Theoretical Stages', String(result.actual_stages ?? '-'), '段');
+        case 'mass_balance':
+            return answer('収支閉合率 / Mass Closure', num(result.closure, 2), '%');
+        case 'heat_balance':
+            return answer('所要熱量（効率考慮）/ Actual Heat Duty', num(result.actual_heat_duty, 1), 'kW');
+        case 'extraction':
+            return answer('抽出率 / Recovery', pct(result.recovery), '%');
+        case 'absorption':
+            return answer('除去率 / Removal Efficiency', pct(result.removal_efficiency), '%');
+        case 'lcoh':
+            return answer('水素製造原価 / LCOH', num(result.lcoh, 2), 'EUR/kg H₂');
+        default:
+            return '';
+    }
+}
+
+// Labels for the keys each form actually sends (see forms.js).
 function getParamLabels(type) {
     const common = {
         substance: '物質名 / Substance',
@@ -566,28 +698,47 @@ function getParamLabels(type) {
         components: '成分 / Components'
     };
     const specific = {
-        property: { property: '物性 / Property' },
+        property: { property: '推算物性 / Property' },
         distillation: {
             light_component: '軽沸成分 / Light Component',
             heavy_component: '重沸成分 / Heavy Component',
-            feed_composition: '原料組成 / Feed Composition',
-            distillate_composition: '留出液組成 / Distillate Composition',
-            bottoms_composition: '缶出液組成 / Bottoms Composition',
-            feed_flow_rate: '原料流量 / Feed Flow Rate',
-            reflux_ratio: '還流比 / Reflux Ratio'
+            feed_flow_rate: '原料流量 / Feed Flow (kmol/h)',
+            feed_composition: '原料組成（軽沸モル分率）/ Feed Composition',
+            distillate_purity: '留出液純度（軽沸）/ Distillate Purity',
+            bottoms_purity: '缶出液純度（重沸）/ Bottoms Purity',
+            reflux_ratio_factor: '還流比係数 R/Rmin / Reflux Ratio Factor'
+        },
+        mass_balance: {
+            feed_flow_rate: '原料流量 / Feed Flow (mol/s)',
+            feed_composition: '原料組成（第1成分）/ Feed Composition',
+            distillate_composition: '留出液組成（第1成分）/ Distillate Composition',
+            bottoms_composition: '缶出液組成（第1成分）/ Bottoms Composition'
+        },
+        heat_balance: {
+            flow_rate: '流量 / Flow Rate (mol/s)',
+            inlet_temperature: '入口温度 / Inlet Temperature (K)',
+            outlet_temperature: '出口温度 / Outlet Temperature (K)',
+            efficiency: '熱効率 / Efficiency',
+            phase_change: '相変化を考慮 / Phase Change'
         },
         extraction: {
             solute: '溶質 / Solute',
             carrier: 'キャリア / Carrier',
-            solvent: '溶媒 / Solvent',
-            feed_flow: '原料流量 / Feed Flow',
-            solvent_flow: '溶媒流量 / Solvent Flow'
+            solvent: '抽剤 / Solvent',
+            feed_flow_rate: '原料流量 / Feed Flow (kmol/h)',
+            feed_composition: '原料組成（溶質モル分率）/ Feed Composition',
+            solvent_flow_rate: '抽剤流量 / Solvent Flow (kmol/h)',
+            recovery: '目標抽出率 / Target Recovery',
+            stages: '指定段数 / Specified Stages'
         },
         absorption: {
-            gas_component: 'ガス成分 / Gas Component',
+            gas_component: '吸収成分 / Gas Component',
             carrier_gas: 'キャリアガス / Carrier Gas',
             solvent: '吸収液 / Solvent',
-            gas_flow_rate: 'ガス流量 / Gas Flow Rate'
+            gas_flow_rate: 'ガス流量 / Gas Flow (kmol/h)',
+            inlet_gas_composition: '入口ガス組成 / Inlet Gas Composition',
+            removal_efficiency: '目標除去率 / Target Removal',
+            liquid_flow_rate: '液流量 / Liquid Flow (kmol/h)'
         },
         lcoh: {
             production_method: '製造方法 / Production Method',
@@ -596,100 +747,339 @@ function getParamLabels(type) {
             natural_gas_price: 'ガス単価 / Gas Price (EUR/MWh)',
             operating_hours: '稼働時間 / Operating Hours (h/year)',
             capex_per_kw: 'CAPEX単価 / CAPEX (EUR/kW)',
-            opex_percent: 'OPEX率 / OPEX (%)',
+            opex_percent: '固定OPEX率 / Fixed OPEX (% of CAPEX)',
             discount_rate: '割引率 / Discount Rate (%)',
-            project_lifetime: 'プロジェクト寿命 / Project Lifetime (years)',
-            carbon_price: 'Carbon Price (EUR/ton)',
-            subsidies: 'Subsidy (EUR/kg)',
-            water_price: 'Water Price (EUR/m3)',
-            capex_subsidy_percent: 'CAPEX Subsidy (%)',
-            capex_subsidy_amount: 'CAPEX Subsidy (EUR)',
-            maintenance_days: 'Maintenance Days (days/year)',
-            labor_cost: 'Labor Cost (EUR/year)',
-            maintenance_cost: 'Maintenance Cost (EUR/year)'
+            project_lifetime: 'プロジェクト期間 / Project Lifetime (years)',
+            carbon_price: '炭素価格 / Carbon Price (EUR/t)',
+            subsidies: '生産補助 / Subsidy (EUR/kg)',
+            water_price: '水単価 / Water Price (EUR/m³)',
+            capex_subsidy_percent: 'CAPEX補助率 / CAPEX Subsidy (%)',
+            capex_subsidy_amount: 'CAPEX補助額 / CAPEX Subsidy (EUR)',
+            maintenance_days: '保守停止日数 / Maintenance Days (days/year)',
+            labor_cost: '人件費 / Labor Cost (EUR/year)',
+            maintenance_cost: '保守費 / Maintenance Cost (EUR/year)'
         }
     };
     return { ...common, ...(specific[type] || {}) };
 }
 
+// Labels for the keys each skill returns. Per type, because the same key can
+// mean different things (extraction `recovery` is a result, not a target).
 function getOutputLabels(type) {
-    return {
-        lcoh: 'LCOH (EUR/kg H2)',
-        annual_costs: 'Annual Costs (EUR/year)',
-        annual_h2_production: '年間生産量 / Annual Production (kg/year)',
-        total_capex: '総CAPEX / Total CAPEX (EUR)',
-        energy_efficiency: 'エネルギー効率 / Energy Efficiency (%)',
-        carbon_intensity: 'CO₂原単位 / Carbon Intensity (kg CO₂/kg H₂)',
-        production_method: '製造方法 / Production Method',
-        capacity_mw: '設備容量 / Capacity (MW)',
-        operating_hours: '稼働時間 / Operating Hours (h/year)',
-        theoretical_stages: '理論段数 / Theoretical Stages',
-        actual_stages: '実際段数 / Actual Stages',
-        minimum_reflux_ratio: '最小還流比 / Minimum Reflux Ratio',
-        actual_reflux_ratio: '実際還流比 / Actual Reflux Ratio',
-        recovery: '抽出率 / Recovery',
-        stages: '段数 / Stages',
-        removal_efficiency: '除去率 / Removal Efficiency',
-        absorption_factor: '吸収係数 / Absorption Factor',
-        liquid_gas_ratio: '液ガス比 / L/G Ratio',
-        ntu: 'NTU',
-        value: '値 / Value'
+    const specific = {
+        property: {
+            value: '値 / Value',
+            unit: '単位 / Unit',
+            substance: '物質名 / Substance',
+            property: '推算物性 / Property'
+        },
+        distillation: {
+            minimum_reflux_ratio: '最小還流比 Rmin / Minimum Reflux Ratio',
+            actual_reflux_ratio: '操作還流比 R / Reflux Ratio',
+            minimum_stages: '最小理論段数 Nmin / Minimum Stages',
+            actual_stages: '理論段数（リボイラー含む）/ Theoretical Stages',
+            feed_stage: '原料供給段（塔頂から）/ Feed Stage',
+            distillate_flow_rate: '留出液流量 D / Distillate Flow (kmol/h)',
+            bottoms_flow_rate: '缶出液流量 B / Bottoms Flow (kmol/h)',
+            condenser_duty: '凝縮器熱負荷 Qc / Condenser Duty (kW)',
+            reboiler_duty: '再沸器熱負荷 Qr / Reboiler Duty (kW)',
+            relative_volatility: '相対揮発度 α / Relative Volatility',
+            column_diameter: '塔径 / Column Diameter (m)',
+            vapor_flow_rate: '塔頂蒸気流量 V / Vapor Flow (kmol/h)',
+            liquid_flow_rate_rectifying: '精留部液流量 L / Rectifying Liquid Flow (kmol/h)'
+        },
+        mass_balance: {
+            closure: '収支閉合率 / Mass Closure (%)',
+            basis: '計算基準 / Basis',
+            inlet_total: '入口合計 / Inlet Total',
+            outlet_total: '出口合計 / Outlet Total',
+            inlet_streams: '入口ストリーム / Inlet Streams',
+            outlet_streams: '出口ストリーム / Outlet Streams',
+            balance_check: '成分収支チェック / Balance Check'
+        },
+        heat_balance: {
+            sensible_heat: '顕熱 / Sensible Heat (kW)',
+            latent_heat: '潜熱 / Latent Heat (kW)',
+            reaction_heat: '反応熱 / Reaction Heat (kW)',
+            total_heat_duty: '総熱量 / Total Heat Duty (kW)',
+            actual_heat_duty: '所要熱量（効率考慮）/ Actual Heat Duty (kW)',
+            inlet_enthalpy: '入口エンタルピー / Inlet Enthalpy',
+            outlet_enthalpy: '出口エンタルピー / Outlet Enthalpy',
+            phase_info: '相状態 / Phase Information'
+        },
+        extraction: {
+            extraction_factor: '抽出係数 E / Extraction Factor',
+            distribution_coefficient: '分配係数 m / Distribution Coefficient',
+            actual_stages: '理論段数 N / Stages',
+            recovery: '抽出率 / Recovery',
+            raffinate_flow_rate: 'ラフィネート流量 / Raffinate Flow (kmol/h)',
+            raffinate_composition: 'ラフィネート溶質組成 / Raffinate Composition',
+            extract_flow_rate: 'エキストラクト流量 / Extract Flow (kmol/h)',
+            extract_composition: 'エキストラクト溶質組成 / Extract Composition',
+            solute_in_raffinate: 'ラフィネート中溶質 / Solute in Raffinate (kmol/h)',
+            solute_in_extract: 'エキストラクト中溶質 / Solute in Extract (kmol/h)'
+        },
+        absorption: {
+            absorption_factor: '吸収係数 A / Absorption Factor',
+            henry_constant: 'ヘンリー定数 H / Henry Constant (Pa)',
+            actual_stages: '理論段数 N / Stages',
+            ntu: '移動単位数 / NTU',
+            removal_efficiency: '除去率 / Removal Efficiency',
+            liquid_gas_ratio: '液ガス比 L/G / L/G Ratio',
+            min_liquid_gas_ratio: '最小液ガス比 (L/G)min / Minimum L/G Ratio',
+            outlet_gas_flow: '出口ガス流量 / Outlet Gas Flow (kmol/h)',
+            outlet_gas_composition: '出口ガス組成 / Outlet Gas Composition',
+            outlet_liquid_flow: '出口液流量 / Outlet Liquid Flow (kmol/h)',
+            outlet_liquid_composition: '出口液組成 / Outlet Liquid Composition',
+            absorbed_amount: '吸収量 / Absorbed Amount (kmol/h)'
+        },
+        lcoh: {
+            lcoh: '水素製造原価 / LCOH (EUR/kg H₂)',
+            annual_h2_production: '年間生産量 / Annual Production (kg/year)',
+            total_capex: '総CAPEX / Total CAPEX (EUR)',
+            energy_efficiency: 'エネルギー効率 / Energy Efficiency (%)',
+            carbon_intensity: 'CO₂原単位 / Carbon Intensity (kg CO₂/kg H₂)',
+            production_method: '製造方法 / Production Method',
+            capacity_mw: '設備容量 / Capacity (MW)',
+            operating_hours: '稼働時間 / Operating Hours (h/year)',
+            annual_costs: '年間費用 / Annual Costs (EUR/year)'
+        }
     };
+    return specific[type] || {};
 }
 
-// Convert plain-text formula to KaTeX-compatible LaTeX
+// ---------- Formula rendering ----------
+// Calculation steps arrive as plain-text lines that mix Japanese prose, unit
+// strings and formulas ("温度 T = 373.15 K", "α_top (x=0.950) = 2.632",
+// "Y = 1 - exp[(1+54.4X)/(11+117.2X) × (X-1)/√X]"). Lines with an equation
+// sign or math operator go through KaTeX; prose and "label: value" lines stay
+// as text. Anything KaTeX rejects falls back to text.
+
+const GREEK_TEX = {
+    α: '\\alpha', β: '\\beta', γ: '\\gamma', δ: '\\delta', ε: '\\varepsilon',
+    η: '\\eta', θ: '\\theta', κ: '\\kappa', λ: '\\lambda', μ: '\\mu', ν: '\\nu',
+    π: '\\pi', ρ: '\\rho', σ: '\\sigma', τ: '\\tau', φ: '\\phi', χ: '\\chi',
+    ψ: '\\psi', ω: '\\omega', Γ: '\\Gamma', Δ: '\\Delta', Θ: '\\Theta',
+    Λ: '\\Lambda', Π: '\\Pi', Σ: '\\Sigma', Φ: '\\Phi', Ψ: '\\Psi', Ω: '\\Omega'
+};
+const SYMBOL_TEX = {
+    '×': '\\times ', '÷': '\\div ', '·': '\\cdot ', '*': '\\cdot ', '≈': '\\approx ',
+    '≥': '\\geq ', '≤': '\\leq ', '≠': '\\neq ', '→': '\\rightarrow ', '←': '\\leftarrow ',
+    '∑': '\\sum ', '∫': '\\int ', '∞': '\\infty ', '±': '\\pm ', '∝': '\\propto ',
+    '<': '<', '>': '>', '=': '=', '+': '+', '-': '-', '−': '-', '/': '/',
+    '(': '(', ')': ')', '[': '[', ']': ']', '|': '|', ',': ',\\,', '.': '.',
+    ':': '{:}\\,', ';': ';', '!': '!', "'": "'",
+    '%': '\\%', '#': '\\#', '&': '\\&', '$': '\\$', '{': '\\{', '}': '\\}', '~': '\\sim '
+};
+const SUPER_DIGITS = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+const SUB_DIGITS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+const MATH_FUNCS = ['ln', 'log', 'exp', 'sin', 'cos', 'tan', 'max', 'min'];
+const GREEK_RE = /[Α-Ωα-ω]/;
+
+function texEscapeText(s) {
+    return s.replace(/[\\{}%#&$_^~]/g, ch => ({
+        '\\': '\\textbackslash{}', '~': '\\textasciitilde{}', '^': '\\textasciicircum{}'
+    }[ch] || '\\' + ch));
+}
+
+// Index of the ')' that closes the '(' at `open`, or -1.
+function matchParen(s, open) {
+    let depth = 0;
+    for (let j = open; j < s.length; j++) {
+        if (s[j] === '(') depth++;
+        else if (s[j] === ')' && --depth === 0) return j;
+    }
+    return -1;
+}
+
+// Plain-text formula -> LaTeX. Returns null for text that is not a formula.
 function formulaToKatex(text) {
-    if (!text || !text.trim()) return '';
-    // Skip purely descriptive text (no math symbols)
-    if (!/[=×÷\^√∫αηΔ\d]/.test(text)) return null;
-
-    let tex = text;
-    // Subscripts: x_D, x_B, y_in, etc.
-    tex = tex.replace(/([a-zA-Z])_([a-zA-Z0-9]+)/g, '{$1}_{$2}');
-    // Superscripts: x^2, A^(N+1)
-    tex = tex.replace(/\^(\([^)]+\))/g, '^{$1}');
-    tex = tex.replace(/\^(\d+)/g, '^{$1}');
-    // Greek letters
-    tex = tex.replace(/α/g, '\\alpha ');
-    tex = tex.replace(/η/g, '\\eta ');
-    tex = tex.replace(/Δ/g, '\\Delta ');
-    // Math operators
-    tex = tex.replace(/×/g, '\\times ');
-    tex = tex.replace(/÷/g, '\\div ');
-    tex = tex.replace(/√/g, '\\sqrt');
-    tex = tex.replace(/∫/g, '\\int ');
-    tex = tex.replace(/≈/g, '\\approx ');
-    tex = tex.replace(/≥/g, '\\geq ');
-    tex = tex.replace(/≤/g, '\\leq ');
-    // ln, log, exp
-    tex = tex.replace(/\bln\b/g, '\\ln');
-    tex = tex.replace(/\blog\b/g, '\\log');
-    tex = tex.replace(/\bexp\b/g, '\\exp');
-    return tex;
+    if (!text || !text.trim()) return null;
+    if (!/[=≈≤≥<>^√∑∫]|[A-Za-zΑ-ω]_[A-Za-z0-9]/.test(text)) return null;
+    return toTex(text.trim());
 }
 
-// Render a formula string: KaTeX if available, otherwise monospace text
+function toTex(s) {
+    const out = [];
+    let i = 0;
+    // Math mode drops ordinary spaces, so a space written between two
+    // operands ("373.15 K", "N = 6 段") is kept as an explicit one.
+    let prevKind = null;
+    let pendingSpace = false;
+    const push = (tex, kind) => {
+        if (pendingSpace && prevKind && prevKind !== 'op' && kind !== 'op') out.push('\\ ');
+        pendingSpace = false;
+        out.push(tex);
+        prevKind = kind;
+    };
+    // Read an argument for ^ or √: a bracketed group, or the next number/name.
+    const readArg = () => {
+        if (s[i] === '(') {
+            const close = matchParen(s, i);
+            if (close > 0) {
+                const inner = s.slice(i + 1, close);
+                i = close + 1;
+                return toTex(inner);
+            }
+        }
+        const m = /^(\d+(?:\.\d+)?|[A-Za-z]+|[Α-Ωα-ω])/.exec(s.slice(i));
+        if (m) {
+            i += m[0].length;
+            return GREEK_TEX[m[0]] || (m[0].length > 1 && /[A-Za-z]/.test(m[0]) ? `\\text{${m[0]}}` : m[0]);
+        }
+        return '';
+    };
+
+    while (i < s.length) {
+        const ch = s[i];
+        const rest = s.slice(i);
+
+        if (/\s/.test(ch)) { pendingSpace = true; i++; continue; }
+
+        // Number (1.2e-05, 101325, 0.5)
+        let m = /^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/.exec(rest);
+        if (m) {
+            const n = m[0].replace(/([eE])([+-]?\d+)$/, (_, __, exp) => `\\times10^{${Number(exp)}}`);
+            push(n, 'num');
+            i += m[0].length;
+            continue;
+        }
+
+        // Name with optional subscript: x_D, R_min, α_top, Cp_liq, discount_rate
+        m = /^([A-Za-z]+|[Α-Ωα-ω])(?:_([A-Za-z0-9Α-Ωα-ω]+))?/.exec(rest);
+        if (m) {
+            const [whole, base, sub] = m;
+            i += whole.length;
+            if (!sub && MATH_FUNCS.includes(base)) { push(`\\${base} `, 'op'); continue; }
+            // snake_case identifiers (discount_rate, capex_per_kw) read as words
+            if (sub && base.length > 3 && /^[a-z]+$/.test(base)) {
+                let word = whole;
+                const more = /^(?:_[A-Za-z0-9]+)+/.exec(s.slice(i));
+                if (more) { word += more[0]; i += more[0].length; }
+                push(`\\text{${texEscapeText(word)}}`, 'word');
+                continue;
+            }
+            const baseTex = GREEK_TEX[base] || (base.length > 1 ? `\\text{${base}}` : base);
+            let tex = baseTex;
+            if (sub) {
+                const subTex = [...sub].every(c => GREEK_RE.test(c))
+                    ? [...sub].map(c => GREEK_TEX[c]).join(' ')
+                    : (sub.length > 1 ? `\\text{${sub}}` : sub);
+                tex += `_{${subTex}}`;
+            }
+            push(tex, base.length > 1 && !sub ? 'word' : 'var');
+            continue;
+        }
+
+        if (ch === '^') {
+            i++;
+            push(`^{${readArg()}}`, 'op');
+            continue;
+        }
+        if (ch === '√') {
+            i++;
+            push(`\\sqrt{${readArg()}}`, 'op');
+            continue;
+        }
+        // Subscript after a bracket: (L/G)_min
+        if (ch === '_') {
+            const sm = /^_([A-Za-z0-9]+)/.exec(rest);
+            if (sm) {
+                push(`_{${sm[1].length > 1 ? `\\text{${sm[1]}}` : sm[1]}}`, 'op');
+                i += sm[0].length;
+            } else {
+                push('\\_', 'op');
+                i++;
+            }
+            continue;
+        }
+        // y*, x*: the equilibrium value when the star closes a name;
+        // otherwise a product (mol*K).
+        if (ch === '*' && i > 0 && /[A-Za-z0-9)Α-ω]/.test(s[i - 1]) && !/[A-Za-z0-9(]/.test(s[i + 1] || '')) {
+            push('^{*}', 'op');
+            i++;
+            continue;
+        }
+
+        // Unicode super/subscript digits: τ³, log₁₀
+        if (SUPER_DIGITS[ch] || SUB_DIGITS[ch]) {
+            const table = SUPER_DIGITS[ch] ? SUPER_DIGITS : SUB_DIGITS;
+            let digits = '';
+            while (i < s.length && table[s[i]]) digits += table[s[i++]];
+            push(`${table === SUPER_DIGITS ? '^' : '_'}{${digits}}`, 'op');
+            continue;
+        }
+
+        if (SYMBOL_TEX[ch] !== undefined) { push(SYMBOL_TEX[ch], 'op'); i++; continue; }
+
+        // Anything else (Japanese, °C, full-width brackets, ✓) stays as text.
+        let run = '';
+        while (i < s.length && !/[\sA-Za-z0-9_^√]/.test(s[i]) && SYMBOL_TEX[s[i]] === undefined
+               && !GREEK_RE.test(s[i]) && !SUPER_DIGITS[s[i]] && !SUB_DIGITS[s[i]]) {
+            run += s[i++];
+        }
+        if (run) {
+            push(`\\text{${texEscapeText(run)}}`, 'word');
+        } else {
+            push(`\\text{${texEscapeText(ch)}}`, 'word');
+            i++;
+        }
+    }
+    return out.join('');
+}
+
+// Render one formula line: KaTeX when it is a formula, escaped text otherwise.
 function renderFormula(text) {
     if (!text) return '';
-    const safe = escapeHtml(text);
     if (typeof window !== 'undefined' && window.katex) {
         const tex = formulaToKatex(text);
         if (tex) {
             try {
-                return window.katex.renderToString(tex, { throwOnError: false, displayMode: false });
-            } catch (_) { /* fall through */ }
+                return window.katex.renderToString(tex, { throwOnError: true, strict: 'ignore', displayMode: false });
+            } catch (_) { /* not valid TeX: show the text as written */ }
         }
     }
-    return `<span class="step-formula">${safe}</span>`;
+    return escapeHtml(text);
 }
 
-function formatValue(val) {
+// Formula lines keep their indentation (sub-items under "入力:") and blank
+// lines become a small gap between groups.
+function renderFormulaLines(lines) {
+    return lines.map(line => {
+        const s = String(line ?? '');
+        if (!s.trim()) return '<div class="fl-gap"></div>';
+        const indent = s.length - s.trimStart().length;
+        const style = indent ? ` style="padding-left:${(indent * 0.5).toFixed(1)}em"` : '';
+        return `<div class="fl"${style}>${renderFormula(s.trim())}</div>`;
+    }).join('');
+}
+
+// Step inputs listed as "name = value", as text: keys are API names
+// (electricity_price_eur_mwh) and values are often preformatted ("6.0%").
+function renderValueLines(values) {
+    return Object.entries(values)
+        .map(([k, v]) => `<div class="fl">${escapeHtml(k)} = ${escapeHtml(formatReportValue(v))}</div>`)
+        .join('');
+}
+
+// Named apart from spreadsheet.js's global formatValue, which loads later
+// and would otherwise replace this one.
+function formatReportValue(val) {
     if (val === null || val === undefined) return '-';
+    if (typeof val === 'boolean') return val ? 'Yes' : 'No';
     if (typeof val === 'number') {
-        if (Number.isInteger(val)) return val.toLocaleString();
-        return val.toFixed(4).replace(/\.?0+$/, '');
+        if (!Number.isFinite(val)) return String(val);
+        if (val === 0) return '0';  // also -0, which toLocaleString prints as "-0"
+        if (Number.isInteger(val)) return val.toLocaleString('en-US');
+        const abs = Math.abs(val);
+        // Very small or very large: keep 4 significant figures instead of
+        // rounding to 0 (outlet compositions are ~1e-3 to 1e-8).
+        if (abs < 1e-3 || abs >= 1e9) return val.toExponential(3);
+        if (abs >= 1000) return val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        return String(Number(val.toPrecision(5)));
     }
-    if (Array.isArray(val)) return val.join(', ');
+    if (Array.isArray(val)) return val.map(formatReportValue).join(', ');
+    if (typeof val === 'object') return JSON.stringify(val);
     return String(val);
 }
 
@@ -711,61 +1101,25 @@ function downloadReport(type) {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast('Report downloaded (HTML fallback)');
+        toast(tr('レポートをHTMLで保存しました', 'Report saved as HTML'));
         return;
     }
 
-    toast('PDFを生成中... / Generating PDF...', 'info');
+    toast(tr('PDFを作成中...', 'Creating PDF...'), 'info');
 
     const container = document.createElement('div');
     container.innerHTML = html;
     const reportBody = container.querySelector('.report-container');
     if (!reportBody) {
-        toast('Report generation failed', 'error');
+        toast(tr('レポートを作成できませんでした', 'Could not create the report'), 'error');
         return;
     }
 
-    // Apply print styles inline for PDF rendering
-    reportBody.style.cssText = 'max-width:800px;margin:0 auto;font-family:Segoe UI,Hiragino Sans,sans-serif;color:#1e293b;line-height:1.6;';
-    reportBody.querySelectorAll('.section').forEach(el => {
-        el.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1.2rem;margin-bottom:1.2rem;';
-    });
-    reportBody.querySelectorAll('.section-title').forEach(el => {
-        el.style.cssText = 'color:#0d9488;font-size:1rem;font-weight:600;margin-bottom:0.8rem;padding-bottom:0.4rem;border-bottom:1px solid #e2e8f0;';
-    });
-    reportBody.querySelectorAll('.highlight').forEach(el => {
-        el.style.cssText = 'background:linear-gradient(135deg,#14b8a6,#06b6d4);color:white;padding:1.2rem;border-radius:8px;text-align:center;margin-bottom:1.2rem;';
-    });
-    reportBody.querySelectorAll('.step').forEach(el => {
-        el.style.cssText = 'background:rgba(20,184,166,0.08);border-left:3px solid #14b8a6;padding:0.8rem;margin:0.5rem 0;border-radius:0 6px 6px 0;';
-    });
-    reportBody.querySelectorAll('.step-title').forEach(el => {
-        el.style.cssText = 'font-weight:600;color:#0d9488;margin-bottom:0.4rem;';
-    });
-    reportBody.querySelectorAll('.step-formula').forEach(el => {
-        el.style.cssText = 'font-family:Consolas,monospace;color:#475569;font-size:0.85rem;';
-    });
-    reportBody.querySelectorAll('.step-result').forEach(el => {
-        el.style.cssText = 'color:#0d9488;font-weight:500;margin-top:0.3rem;';
-    });
-    reportBody.querySelectorAll('table').forEach(el => {
-        el.style.cssText = 'width:100%;border-collapse:collapse;';
-    });
-    reportBody.querySelectorAll('th').forEach(el => {
-        el.style.cssText = 'padding:0.5rem;text-align:left;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:500;font-size:0.85rem;';
-    });
-    reportBody.querySelectorAll('td').forEach(el => {
-        el.style.cssText = 'padding:0.5rem;text-align:left;border-bottom:1px solid #e2e8f0;font-family:Consolas,monospace;';
-    });
-    reportBody.querySelectorAll('.report-header').forEach(el => {
-        el.style.cssText = 'text-align:center;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid #14b8a6;';
-    });
-    reportBody.querySelectorAll('.report-header h1').forEach(el => {
-        el.style.cssText = 'color:#0d9488;font-size:1.6rem;margin-bottom:0.3rem;';
-    });
-    reportBody.querySelectorAll('.footer').forEach(el => {
-        el.style.cssText = 'text-align:center;color:#94a3b8;font-size:0.75rem;margin-top:1.5rem;padding-top:0.8rem;border-top:1px solid #e2e8f0;';
-    });
+    // The <style> in the generated <head> is dropped when only the body is taken,
+    // so carry the same stylesheet along inside the element being rendered.
+    const style = document.createElement('style');
+    style.textContent = REPORT_CSS;
+    reportBody.prepend(style);
 
     document.body.appendChild(reportBody);
 
@@ -778,10 +1132,10 @@ function downloadReport(type) {
         pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
     }).from(reportBody).save().then(() => {
         document.body.removeChild(reportBody);
-        toast('PDF report downloaded / PDFレポートをダウンロードしました', 'success');
+        toast(tr('PDFレポートを保存しました', 'PDF report saved'), 'success');
     }).catch(err => {
         document.body.removeChild(reportBody);
-        toast('PDF generation failed: ' + err.message, 'error');
+        toast(tr('PDFを作成できませんでした: ', 'Could not create PDF: ') + err.message, 'error');
     });
 }
 
@@ -792,14 +1146,14 @@ function download(content, filename, type) {
     const a = document.createElement('a');
     a.href = url; a.download = filename; a.click();
     URL.revokeObjectURL(url);
-    toast(`Downloaded ${filename}`);
+    toast(tr(`${filename} を保存しました`, `Saved ${filename}`));
 }
 
 // Universal JSON Export (importable format)
 function exportJSON(skillId) {
     const typeKey = skillId === 'property_estimation' ? 'property' : skillId;
     const data = lastCalculationData[typeKey];
-    if (!data) return toast('No data to export. Run calculation first.', 'warning');
+    if (!data) return toast(tr('出力するデータがありません。先に計算を実行してください', 'Nothing to export. Run a calculation first'), 'warning');
 
     const exportData = {
         skill_id: skillId,
@@ -817,7 +1171,7 @@ function exportJSON(skillId) {
 function exportCSV(skillId) {
     const typeKey = skillId === 'property_estimation' ? 'property' : skillId;
     const data = lastCalculationData[typeKey];
-    if (!data) return toast('No data to export. Run calculation first.', 'warning');
+    if (!data) return toast(tr('出力するデータがありません。先に計算を実行してください', 'Nothing to export. Run a calculation first'), 'warning');
 
     const { params, result } = data;
     let csv = '';
@@ -1013,7 +1367,7 @@ function validateImportParams(skillId, params) {
 
 function showImportPreview(data) {
     const skillName = SKILL_NAMES[data.skill_id] || { ja: data.skill_id, en: data.skill_id };
-    document.getElementById('import-skill-badge').textContent = `${skillName.ja} / ${skillName.en}`;
+    document.getElementById('import-skill-badge').textContent = tr(skillName.ja, skillName.en);
 
     const paramsList = document.getElementById('import-params-list');
     paramsList.innerHTML = Object.entries(data.parameters)
@@ -1033,7 +1387,7 @@ function showBatchPreview(cases) {
         const s = SKILL_NAMES[id];
         return s ? `${s.ja} / ${s.en}` : id;
     };
-    document.getElementById('import-skill-badge').textContent = `Batch / 一括実行 (${cases.length} cases)`;
+    document.getElementById('import-skill-badge').textContent = tr(`一括実行 (${cases.length}件)`, `Batch (${cases.length} cases)`);
 
     const paramsList = document.getElementById('import-params-list');
     paramsList.innerHTML = cases.map((c, i) => {
@@ -1376,8 +1730,7 @@ function resetHelpPanel() {
                 </svg>
             </div>
             <div class="help-message-content">
-                <p>ChemEngへようこそ! 何かお手伝いできますか?</p>
-                <p class="help-message-hint">下のトピックを選択するか、質問を入力してください。</p>
+                <p>使い方を見たい計算を選ぶか、質問を入力してください。</p>
             </div>
         </div>
         <div class="help-quick-actions" id="help-quick-actions">

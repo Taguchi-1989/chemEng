@@ -152,11 +152,11 @@ function buildSpreadsheetStyles(data, inputEnd, outputStart) {
         if (r === 0 || r === inputEnd) {
             // Header rows
             for (let c = 0; c < 4; c++) {
-                styles[`${String.fromCharCode(65 + c)}${r + 1}`] = 'font-weight: bold; background-color: #1a1a2e; color: #00d4ff;';
+                styles[`${String.fromCharCode(65 + c)}${r + 1}`] = 'font-weight: bold; background-color: #3a3f43; color: #e4e6e7;';
             }
         } else if (r >= outputStart) {
             // Output rows - shaded
-            styles[`B${r + 1}`] = 'background-color: #0d1117; color: #7ee787; font-weight: 500;';
+            styles[`B${r + 1}`] = 'background-color: #2c3134; color: #e4e6e7; font-weight: 600;';
         }
     });
     return styles;
