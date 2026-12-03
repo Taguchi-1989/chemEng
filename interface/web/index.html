@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ChemEng — Chemical Engineering Laboratory</title>
-    <meta name="description" content="Chemical engineering calculator for property estimation, distillation column design, mass/heat balance, liquid-liquid extraction, gas absorption, and hydrogen cost (LCOH) analysis.">
+    <title>ChemEng 化学工学計算ツール</title>
+    <meta name="description" content="物性推算、蒸留塔設計、物質収支・熱収支、液液抽出、ガス吸収、水素製造原価 (LCOH) の計算ツール。計算過程つきの設計計算書を出力できます。">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚗️</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Spectral:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"
             integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ"
             crossorigin="anonymous"></script>
@@ -50,16 +50,11 @@
     <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
-    <!-- Background Elements -->
-    <div class="bg-grid"></div>
-    <div class="bg-glow"></div>
-    <div class="bg-glow"></div>
-
     <!-- Toast Container -->
     <div class="toast-container" id="toast-container" aria-live="polite" role="status"></div>
 
     <!-- Help FAB & Panel -->
-    <button class="help-fab" id="help-fab" title="ヘルプ / Help" aria-label="ヘルプを開く">
+    <button class="help-fab" id="help-fab" title="ヘルプ" data-i18n-title="tt.help" aria-label="ヘルプを開く">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/>
             <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
@@ -93,8 +88,7 @@
                     </svg>
                 </div>
                 <div class="help-message-content">
-                    <p>ChemEngへようこそ! 何かお手伝いできますか?</p>
-                    <p class="help-message-hint">下のトピックを選択するか、質問を入力してください。</p>
+                    <p>使い方を見たい計算を選ぶか、質問を入力してください。</p>
                 </div>
             </div>
 
@@ -181,7 +175,7 @@
             </div>
             <div class="help-input-hint">
                 <span class="help-ai-badge">AI対応</span>
-                FAQ + AI チャット
+                よくある質問から答えます。該当しない質問はAIが回答します。
             </div>
         </div>
     </div>
@@ -190,33 +184,16 @@
     <header>
         <div class="header-inner">
             <div class="logo">
-                <div class="logo-icon">
-                    <svg viewBox="0 0 48 48" fill="none">
-                        <circle cx="24" cy="24" r="20" stroke="url(#logoGrad)" stroke-width="2" class="ring"/>
-                        <circle cx="24" cy="24" r="8" fill="url(#logoGrad)"/>
-                        <circle cx="24" cy="8" r="3" fill="var(--accent-cyan)"/>
-                        <circle cx="38" cy="30" r="3" fill="var(--accent-teal)"/>
-                        <circle cx="10" cy="30" r="3" fill="var(--accent-amber)"/>
-                        <defs>
-                            <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" stop-color="var(--accent-cyan)"/>
-                                <stop offset="100%" stop-color="var(--accent-teal)"/>
-                            </linearGradient>
-                        </defs>
-                    </svg>
-                </div>
-                <div>
-                    <h1>ChemEng</h1>
-                    <p class="logo-subtitle">Chemical Engineering Laboratory</p>
-                </div>
+                <h1>ChemEng</h1>
+                <p class="logo-subtitle" data-i18n="app.subtitle">化学工学計算ツール</p>
             </div>
             <div class="header-controls">
                 <div class="status-pill">
                     <span class="status-dot" id="status-dot"></span>
-                    <span id="status-text">Connecting...</span>
+                    <span id="status-text">接続中...</span>
                 </div>
-                <button class="theme-btn" id="lang-toggle" title="Language / 言語切替" aria-label="言語切替" data-action="toggle-language">EN</button>
-                <button class="theme-btn" id="import-btn" title="Import JSON Parameters" aria-label="JSONパラメータをインポート">
+                <button class="theme-btn" id="lang-toggle" title="表示言語を切替" data-i18n-title="tt.lang" aria-label="言語切替" data-action="toggle-language">EN</button>
+                <button class="theme-btn" id="import-btn" title="JSONからパラメータを読込" data-i18n-title="tt.import" aria-label="JSONパラメータをインポート">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <polyline points="17,8 12,3 7,8"/>
@@ -224,7 +201,7 @@
                     </svg>
                 </button>
                 <input type="file" id="import-file" accept=".json" style="display: none;">
-                <button class="theme-btn" id="theme-toggle" title="Toggle Theme" aria-label="テーマ切替">
+                <button class="theme-btn" id="theme-toggle" title="表示テーマを切替" data-i18n-title="tt.theme" aria-label="テーマ切替">
                     <svg id="theme-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                     </svg>
@@ -238,12 +215,7 @@
         <!-- Input Panel -->
         <div class="panel">
             <div class="panel-header">
-                <div class="panel-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-                    </svg>
-                </div>
-                <h2 class="panel-title">Calculation Parameters</h2>
+                <h2 class="panel-title" data-i18n="label.parameters">計算条件</h2>
             </div>
             <div class="panel-body">
                 <!-- Calculation Type Tabs -->
@@ -254,7 +226,6 @@
                             <circle cx="12" cy="12" r="2"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.property">物性推算</div>
-                        <div class="calc-tab-sublabel">Property Estimation</div>
                     </div>
                     <div class="calc-tab" data-tab="distillation" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -265,7 +236,6 @@
                             <path d="M4 8h3M4 16h3M17 8h3M17 16h3"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.distillation">蒸留塔設計</div>
-                        <div class="calc-tab-sublabel">Distillation Column</div>
                     </div>
                     <div class="calc-tab" data-tab="mass_balance" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -274,7 +244,6 @@
                             <path d="M12 4v4M12 16v4"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.mass_balance">物質収支</div>
-                        <div class="calc-tab-sublabel">Mass Balance</div>
                     </div>
                     <div class="calc-tab" data-tab="heat_balance" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -285,7 +254,6 @@
                             <circle cx="12" cy="12" r="4"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.heat_balance">熱収支</div>
-                        <div class="calc-tab-sublabel">Heat Balance</div>
                     </div>
                     <div class="calc-tab" data-tab="extraction" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -294,7 +262,6 @@
                             <path d="M10 8h4M10 12h4M10 16h4"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.extraction">液液抽出</div>
-                        <div class="calc-tab-sublabel">L-L Extraction</div>
                     </div>
                     <div class="calc-tab" data-tab="absorption" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -304,7 +271,6 @@
                             <path d="M4 11l2-2M4 14l2 2M20 11l-2-2M20 14l-2 2"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.absorption">ガス吸収</div>
-                        <div class="calc-tab-sublabel">Gas Absorption</div>
                     </div>
                     <div class="calc-tab" data-tab="lcoh" role="tab" aria-selected="false">
                         <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -315,52 +281,49 @@
                             <path d="M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
                         </svg>
                         <div class="calc-tab-label" data-i18n="tab.lcoh">水素原価</div>
-                        <div class="calc-tab-sublabel">LCOH</div>
                     </div>
-                    <div class="calc-tab" data-tab="dashboard" role="tab" aria-selected="false" style="background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(255, 107, 157, 0.1)); border-color: var(--accent-violet);">
-                        <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--accent-violet);">
+                    <div class="calc-tab" data-tab="dashboard" role="tab" aria-selected="false">
+                        <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <rect x="3" y="3" width="7" height="7" rx="1"/>
                             <rect x="14" y="3" width="7" height="7" rx="1"/>
                             <rect x="3" y="14" width="7" height="7" rx="1"/>
                             <rect x="14" y="14" width="7" height="7" rx="1"/>
                         </svg>
-                        <div class="calc-tab-label" style="color: var(--accent-violet);">ダッシュボード</div>
-                        <div class="calc-tab-sublabel">Dashboard</div>
+                        <div class="calc-tab-label" data-i18n="tab.dashboard">ダッシュボード</div>
                     </div>
-                    <div class="calc-tab" data-tab="flowsheet" role="tab" aria-selected="false" style="background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(0, 255, 136, 0.1)); border-color: var(--accent-cyan);">
-                        <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--accent-cyan);">
+                    <div class="calc-tab" data-tab="flowsheet" role="tab" aria-selected="false">
+                        <svg class="calc-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <rect x="2" y="3" width="6" height="5" rx="1"/>
                             <rect x="16" y="3" width="6" height="5" rx="1"/>
                             <rect x="9" y="16" width="6" height="5" rx="1"/>
                             <path d="M5 8v3h14V8M12 11v5"/>
                         </svg>
-                        <div class="calc-tab-label" style="color: var(--accent-cyan);">プロセスビルダー</div>
-                        <div class="calc-tab-sublabel">Process Builder</div>
+                        <div class="calc-tab-label" data-i18n="tab.flowsheet">プロセスビルダー</div>
                     </div>
                 </div>
 
                 <!-- Property Form -->
                 <form id="property-form" class="form-section active" role="tabpanel" aria-label="物性推算">
                     <div class="form-group">
-                        <label class="form-label" for="prop-substance">Substance / 物質名</label>
+                        <label class="form-label" for="prop-substance" data-i18n="f.substance">物質名</label>
                         <div class="autocomplete-wrapper">
-                            <input type="text" name="substance" id="prop-substance" class="form-input substance-input" value="ethanol" required autocomplete="off" placeholder="Enter substance name...">
+                            <input type="text" name="substance" id="prop-substance" class="form-input substance-input" value="ethanol" required autocomplete="off" placeholder="例: ethanol" data-i18n-placeholder="ph.substance">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-1"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="prop-property">Property / 物性</label>
+                        <label class="form-label" for="prop-property" data-i18n="f.property">物性</label>
                         <select name="property" id="prop-property" class="form-input">
-                            <option value="vapor_pressure">蒸気圧 / Vapor Pressure</option>
-                            <option value="liquid_density">液密度 / Liquid Density</option>
-                            <option value="liquid_viscosity">液粘度 / Liquid Viscosity</option>
-                            <option value="heat_of_vaporization">蒸発熱 / Heat of Vaporization</option>
-                            <option value="surface_tension">表面張力 / Surface Tension</option>
-                            <option value="boiling_point">沸点 / Boiling Point</option>
+                            <option value="vapor_pressure" data-i18n="p.vapor_pressure">蒸気圧</option>
+                            <option value="liquid_density" data-i18n="p.liquid_density">液密度</option>
+                            <option value="liquid_viscosity" data-i18n="p.liquid_viscosity">液粘度</option>
+                            <option value="heat_of_vaporization" data-i18n="p.heat_of_vaporization">蒸発潜熱</option>
+                            <option value="surface_tension" data-i18n="p.surface_tension">表面張力</option>
+                            <option value="boiling_point" data-i18n="p.boiling_point">沸点</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="prop-temp">Temperature / 温度</label>
+                        <label class="form-label" for="prop-temp" data-i18n="f.temperature">温度</label>
                         <input type="number" name="temperature" id="prop-temp" class="form-input" value="350" step="any">
                         <div class="unit-row">
                             <button type="button" class="unit-chip active" data-unit="K" data-target="prop-temp">K</button>
@@ -369,7 +332,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="prop-press">Pressure / 圧力</label>
+                        <label class="form-label" for="prop-press" data-i18n="f.pressure">圧力</label>
                         <input type="number" name="pressure" id="prop-press" class="form-input" value="101325" step="any">
                         <div class="unit-row">
                             <button type="button" class="unit-chip active" data-unit="Pa" data-target="prop-press">Pa</button>
@@ -378,54 +341,54 @@
                             <button type="button" class="unit-chip" data-unit="bar" data-target="prop-press">bar</button>
                         </div>
                     </div>
-                    <button type="submit" class="submit-btn">Calculate Property</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_property">物性値を計算</button>
                     <div class="shortcut-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></div>
                 </form>
 
                 <!-- Distillation Form -->
                 <form id="distillation-form" class="form-section" role="tabpanel" aria-label="蒸留塔設計">
                     <div class="form-group">
-                        <label class="form-label" for="dist-light-component">Light Component / 軽沸成分</label>
+                        <label class="form-label" for="dist-light-component" data-i18n="f.light_component">低沸点成分</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="light_component" id="dist-light-component" class="form-input substance-input" value="ethanol" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-2"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-heavy-component">Heavy Component / 重沸成分</label>
+                        <label class="form-label" for="dist-heavy-component" data-i18n="f.heavy_component">高沸点成分</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="heavy_component" id="dist-heavy-component" class="form-input substance-input" value="water" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-3"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-feed-flow-rate">Feed Flow Rate / 原料流量 (kmol/h)</label>
+                        <label class="form-label" for="dist-feed-flow-rate" data-i18n="f.feed_flow_kmolh">原料流量 (kmol/h)</label>
                         <input type="number" name="feed_flow_rate" id="dist-feed-flow-rate" class="form-input" value="100" step="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-feed-composition">Feed Composition / 原料組成 (mol frac)</label>
+                        <label class="form-label" for="dist-feed-composition" data-i18n="f.feed_comp_molfrac">原料組成 (低沸点成分のモル分率)</label>
                         <input type="number" name="feed_composition" id="dist-feed-composition" class="form-input" value="0.4" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-distillate-purity">Distillate Purity / 留出液純度</label>
+                        <label class="form-label" for="dist-distillate-purity" data-i18n="f.distillate_purity">留出液純度 (モル分率)</label>
                         <input type="number" name="distillate_purity" id="dist-distillate-purity" class="form-input" value="0.95" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-bottoms-purity">Bottoms Purity / 缶出液純度</label>
+                        <label class="form-label" for="dist-bottoms-purity" data-i18n="f.bottoms_purity">缶出液純度 (モル分率)</label>
                         <input type="number" name="bottoms_purity" id="dist-bottoms-purity" class="form-input" value="0.98" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="dist-reflux-ratio-factor">Reflux Ratio Factor / 還流比係数 (R/Rmin)</label>
+                        <label class="form-label" for="dist-reflux-ratio-factor" data-i18n="f.reflux_factor">還流比 / 最小還流比 (R/Rmin)</label>
                         <input type="number" name="reflux_ratio_factor" id="dist-reflux-ratio-factor" class="form-input" value="1.3" step="0.1" min="1" required>
                     </div>
                     <div class="form-actions">
-                        <button type="submit" class="submit-btn">Design Column</button>
-                        <button type="button" class="submit-btn secondary" id="show-txy-btn" style="background: var(--accent-violet);">
+                        <button type="submit" class="submit-btn" data-i18n="btn.calc_distillation">蒸留塔を設計</button>
+                        <button type="button" class="submit-btn secondary" id="show-txy-btn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 0.5rem;">
                                 <path d="M3 3v18h18"/>
                                 <path d="M7 16l4-8 4 4 6-8"/>
                             </svg>
-                            View T-x-y Diagram
+                            <span data-i18n="btn.show_txy">T-x-y線図を表示</span>
                         </button>
                     </div>
                 </form>
@@ -434,7 +397,7 @@
                 <div id="txy-modal" class="modal hidden">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h3>T-x-y Phase Diagram / 相図</h3>
+                            <h3 data-i18n="h.txy">T-x-y線図</h3>
                             <button class="modal-close" id="close-txy-modal" aria-label="閉じる">&times;</button>
                         </div>
                         <div class="modal-body">
@@ -448,7 +411,7 @@
                 <div id="import-modal" class="modal hidden">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h3>Import Parameters / パラメータ読込</h3>
+                            <h3 data-i18n="h.import">パラメータ読込</h3>
                             <button class="modal-close" id="close-import-modal" aria-label="閉じる">&times;</button>
                         </div>
                         <div class="modal-body">
@@ -458,20 +421,19 @@
                                     <polyline points="17,8 12,3 7,8"/>
                                     <line x1="12" y1="3" x2="12" y2="15"/>
                                 </svg>
-                                <p>Drag & drop JSON file here</p>
-                                <p class="text-muted">JSONファイルをドラッグ＆ドロップ</p>
-                                <p class="text-muted">or click to browse</p>
+                                <p data-i18n="imp.drop">JSONファイルをここにドロップ</p>
+                                                                <p class="text-muted" data-i18n="imp.browse">またはクリックしてファイルを選択</p>
                             </div>
                             <div class="import-preview hidden" id="import-preview">
-                                <h4>Preview / プレビュー:</h4>
+                                <h4 data-i18n="imp.preview">読込内容</h4>
                                 <div class="import-skill-badge" id="import-skill-badge"></div>
                                 <div class="import-params-list" id="import-params-list"></div>
                             </div>
                             <div class="import-error hidden" id="import-error"></div>
                         </div>
                         <div class="modal-footer">
-                            <button class="btn btn-secondary" id="cancel-import">Cancel</button>
-                            <button class="btn btn-primary" id="confirm-import" disabled>Import & Fill Form</button>
+                            <button class="btn btn-secondary" id="cancel-import" data-i18n="btn.cancel">キャンセル</button>
+                            <button class="btn btn-primary" id="confirm-import" disabled data-i18n="btn.import_fill">読み込んで入力欄に反映</button>
                         </div>
                     </div>
                 </div>
@@ -479,234 +441,234 @@
                 <!-- Mass Balance Form -->
                 <form id="mass_balance-form" class="form-section" role="tabpanel" aria-label="物質収支">
                     <div class="form-group">
-                        <label class="form-label" for="mb-components">Components / 成分リスト (comma-separated)</label>
+                        <label class="form-label" for="mb-components" data-i18n="f.components">成分 (カンマ区切り)</label>
                         <input type="text" name="components" id="mb-components" class="form-input" value="ethanol, water" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="mb-feed-flow-rate">Feed Flow Rate / 原料流量 (mol/s)</label>
+                        <label class="form-label" for="mb-feed-flow-rate" data-i18n="f.feed_flow_mols">原料流量 (mol/s)</label>
                         <input type="number" name="feed_flow_rate" id="mb-feed-flow-rate" class="form-input" value="100" step="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="mb-feed-composition">Feed Composition / 原料組成</label>
+                        <label class="form-label" for="mb-feed-composition" data-i18n="f.feed_comp">原料組成 (第1成分のモル分率)</label>
                         <input type="number" name="feed_composition" id="mb-feed-composition" class="form-input" value="0.4" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="mb-distillate-composition">Distillate Composition / 留出液組成</label>
+                        <label class="form-label" for="mb-distillate-composition" data-i18n="f.distillate_comp">留出液組成 (第1成分のモル分率)</label>
                         <input type="number" name="distillate_composition" id="mb-distillate-composition" class="form-input" value="0.95" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="mb-bottoms-composition">Bottoms Composition / 缶出液組成</label>
+                        <label class="form-label" for="mb-bottoms-composition" data-i18n="f.bottoms_comp">缶出液組成 (第1成分のモル分率)</label>
                         <input type="number" name="bottoms_composition" id="mb-bottoms-composition" class="form-input" value="0.05" step="0.01" min="0" max="1" required>
                     </div>
-                    <button type="submit" class="submit-btn">Calculate Balance</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_mass_balance">物質収支を計算</button>
                 </form>
 
                 <!-- Heat Balance Form -->
                 <form id="heat_balance-form" class="form-section" role="tabpanel" aria-label="熱収支">
                     <div class="form-group">
-                        <label class="form-label" for="hb-substance">Substance / 物質名</label>
+                        <label class="form-label" for="hb-substance" data-i18n="f.substance">物質名</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="substance" id="hb-substance" class="form-input substance-input" value="water" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-4"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="hb-flow-rate">Flow Rate / 流量 (mol/s)</label>
+                        <label class="form-label" for="hb-flow-rate" data-i18n="f.flow_mols">流量 (mol/s)</label>
                         <input type="number" name="flow_rate" id="hb-flow-rate" class="form-input" value="100" step="0.1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="hb-inlet-temperature">Inlet Temperature / 入口温度 (K)</label>
+                        <label class="form-label" for="hb-inlet-temperature" data-i18n="f.t_in">入口温度 (K)</label>
                         <input type="number" name="inlet_temperature" id="hb-inlet-temperature" class="form-input" value="300" step="0.1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="hb-outlet-temperature">Outlet Temperature / 出口温度 (K)</label>
+                        <label class="form-label" for="hb-outlet-temperature" data-i18n="f.t_out">出口温度 (K)</label>
                         <input type="number" name="outlet_temperature" id="hb-outlet-temperature" class="form-input" value="400" step="0.1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="hb-pressure">Pressure / 圧力 (Pa)</label>
+                        <label class="form-label" for="hb-pressure" data-i18n="f.pressure_pa">圧力 (Pa)</label>
                         <input type="number" name="pressure" id="hb-pressure" class="form-input" value="101325" step="any">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="hb-efficiency">Efficiency / 熱効率 (0-1)</label>
+                        <label class="form-label" for="hb-efficiency" data-i18n="f.efficiency">熱効率 (0–1)</label>
                         <input type="number" name="efficiency" id="hb-efficiency" class="form-input" value="0.85" step="0.01" min="0" max="1">
                     </div>
-                    <button type="submit" class="submit-btn">Calculate Heat Duty</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_heat_balance">熱負荷を計算</button>
                 </form>
 
                 <!-- Liquid-Liquid Extraction Form -->
                 <form id="extraction-form" class="form-section" role="tabpanel" aria-label="液液抽出">
                     <div class="form-group">
-                        <label class="form-label" for="ext-solute">Solute / 溶質</label>
+                        <label class="form-label" for="ext-solute" data-i18n="f.solute">溶質</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="solute" id="ext-solute" class="form-input substance-input" value="acetic_acid" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-ext-1"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-carrier">Carrier / キャリア（原料溶媒）</label>
+                        <label class="form-label" for="ext-carrier" data-i18n="f.carrier">原溶媒</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="carrier" id="ext-carrier" class="form-input substance-input" value="water" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-ext-2"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-solvent">Solvent / 抽剤（抽出溶媒）</label>
+                        <label class="form-label" for="ext-solvent" data-i18n="f.ext_solvent">抽剤</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="solvent" id="ext-solvent" class="form-input substance-input" value="ethyl_acetate" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-ext-3"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-feed-flow-rate">Feed Flow Rate / 原料流量 (kmol/h)</label>
+                        <label class="form-label" for="ext-feed-flow-rate" data-i18n="f.feed_flow_kmolh">原料流量 (kmol/h)</label>
                         <input type="number" name="feed_flow_rate" id="ext-feed-flow-rate" class="form-input" value="100" step="0.1" min="0" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-feed-composition">Feed Composition / 原料組成 (溶質モル分率)</label>
+                        <label class="form-label" for="ext-feed-composition" data-i18n="f.feed_comp_solute">原料組成 (溶質のモル分率)</label>
                         <input type="number" name="feed_composition" id="ext-feed-composition" class="form-input" value="0.1" step="0.01" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-solvent-flow-rate">Solvent Flow Rate / 抽剤流量 (kmol/h)</label>
+                        <label class="form-label" for="ext-solvent-flow-rate" data-i18n="f.solvent_flow">抽剤流量 (kmol/h)</label>
                         <input type="number" name="solvent_flow_rate" id="ext-solvent-flow-rate" class="form-input" value="50" step="0.1" min="0" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-temperature">Temperature / 温度 (K)</label>
+                        <label class="form-label" for="ext-temperature" data-i18n="f.temperature_k">温度 (K)</label>
                         <input type="number" name="temperature" id="ext-temperature" class="form-input" value="298.15" step="any" min="200" max="500">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-stages">Number of Stages / 段数 (Optional)</label>
-                        <input type="number" name="stages" id="ext-stages" class="form-input" placeholder="Leave empty to calculate" step="1" min="1" max="50">
+                        <label class="form-label" for="ext-stages" data-i18n="f.stages_opt">段数 (任意)</label>
+                        <input type="number" name="stages" id="ext-stages" class="form-input" placeholder="空欄なら目標抽出率から計算" data-i18n-placeholder="ph.stages" step="1" min="1" max="50">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="ext-recovery">Target Recovery / 目標抽出率 (0-1)</label>
+                        <label class="form-label" for="ext-recovery" data-i18n="f.recovery">目標抽出率 (0–1)</label>
                         <input type="number" name="recovery" id="ext-recovery" class="form-input" value="0.9" step="0.01" min="0" max="1">
                     </div>
-                    <button type="submit" class="submit-btn">Calculate Extraction</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_extraction">抽出を計算</button>
                 </form>
 
                 <!-- Gas Absorption Form -->
                 <form id="absorption-form" class="form-section" role="tabpanel" aria-label="ガス吸収">
                     <div class="form-group">
-                        <label class="form-label" for="abs-gas-component">Gas Component / 吸収成分</label>
+                        <label class="form-label" for="abs-gas-component" data-i18n="f.gas_component">吸収成分</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="gas_component" id="abs-gas-component" class="form-input substance-input" value="ammonia" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-abs-1"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-carrier-gas">Carrier Gas / キャリアガス</label>
+                        <label class="form-label" for="abs-carrier-gas" data-i18n="f.carrier_gas">同伴ガス</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="carrier_gas" id="abs-carrier-gas" class="form-input substance-input" value="air" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-abs-2"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-solvent">Solvent / 吸収液</label>
+                        <label class="form-label" for="abs-solvent" data-i18n="f.abs_solvent">吸収液</label>
                         <div class="autocomplete-wrapper">
                             <input type="text" name="solvent" id="abs-solvent" class="form-input substance-input" value="water" required autocomplete="off">
                             <div class="autocomplete-dropdown hidden" id="autocomplete-abs-3"></div>
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-gas-flow-rate">Gas Flow Rate / ガス流量 (kmol/h)</label>
+                        <label class="form-label" for="abs-gas-flow-rate" data-i18n="f.gas_flow">ガス流量 (kmol/h)</label>
                         <input type="number" name="gas_flow_rate" id="abs-gas-flow-rate" class="form-input" value="100" step="0.1" min="0" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-inlet-gas-composition">Inlet Gas Composition / 入口ガス組成</label>
+                        <label class="form-label" for="abs-inlet-gas-composition" data-i18n="f.y_in">入口ガス組成 (吸収成分のモル分率)</label>
                         <input type="number" name="inlet_gas_composition" id="abs-inlet-gas-composition" class="form-input" value="0.05" step="0.001" min="0" max="1" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-liquid-flow-rate">Liquid Flow Rate / 液流量 (kmol/h, Optional)</label>
-                        <input type="number" name="liquid_flow_rate" id="abs-liquid-flow-rate" class="form-input" placeholder="Auto-calculate if empty" step="0.1" min="0">
+                        <label class="form-label" for="abs-liquid-flow-rate" data-i18n="f.liquid_flow_opt">吸収液流量 (kmol/h, 任意)</label>
+                        <input type="number" name="liquid_flow_rate" id="abs-liquid-flow-rate" class="form-input" placeholder="空欄なら自動で計算" data-i18n-placeholder="ph.liquid_flow" step="0.1" min="0">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-temperature">Temperature / 温度 (K)</label>
+                        <label class="form-label" for="abs-temperature" data-i18n="f.temperature_k">温度 (K)</label>
                         <input type="number" name="temperature" id="abs-temperature" class="form-input" value="298.15" step="any" min="200" max="500">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-pressure">Pressure / 圧力 (Pa)</label>
+                        <label class="form-label" for="abs-pressure" data-i18n="f.pressure_pa">圧力 (Pa)</label>
                         <input type="number" name="pressure" id="abs-pressure" class="form-input" value="101325" step="any" min="1000">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="abs-removal-efficiency">Target Removal / 目標除去率 (0-1)</label>
+                        <label class="form-label" for="abs-removal-efficiency" data-i18n="f.removal">目標除去率 (0–1)</label>
                         <input type="number" name="removal_efficiency" id="abs-removal-efficiency" class="form-input" value="0.9" step="0.01" min="0" max="0.9999">
                     </div>
-                    <button type="submit" class="submit-btn">Calculate Absorption</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_absorption">吸収を計算</button>
                 </form>
 
                 <!-- LCOH Form -->
                 <form id="lcoh-form" class="form-section" role="tabpanel" aria-label="水素原価計算">
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-method">Production Method / 製造方法</label>
+                        <label class="form-label" for="lcoh-method" data-i18n="f.method">製造方法</label>
                         <select name="production_method" class="form-input" id="lcoh-method">
-                            <option value="pem_electrolysis">PEM電解 / PEM Electrolysis</option>
-                            <option value="alkaline_electrolysis">アルカリ電解 / Alkaline Electrolysis</option>
-                            <option value="soec_electrolysis">SOEC電解 / SOEC Electrolysis</option>
-                            <option value="smr">SMR (グレー水素) / SMR (Gray H2)</option>
-                            <option value="smr_ccs">SMR+CCS (ブルー水素) / SMR+CCS (Blue H2)</option>
-                            <option value="atr_ccs">ATR+CCS (ブルー水素) / ATR+CCS (Blue H2)</option>
+                            <option value="pem_electrolysis" data-i18n="m.pem_electrolysis">PEM形水電解</option>
+                            <option value="alkaline_electrolysis" data-i18n="m.alkaline_electrolysis">アルカリ水電解</option>
+                            <option value="soec_electrolysis" data-i18n="m.soec_electrolysis">固体酸化物形電解 (SOEC)</option>
+                            <option value="smr" data-i18n="m.smr">水蒸気改質 SMR (グレー水素)</option>
+                            <option value="smr_ccs" data-i18n="m.smr_ccs">SMR + CCS (ブルー水素)</option>
+                            <option value="atr_ccs" data-i18n="m.atr_ccs">自己熱改質 ATR + CCS (ブルー水素)</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-capacity">Capacity / 設備容量 (MW)</label>
+                        <label class="form-label" for="lcoh-capacity" data-i18n="f.capacity">設備容量 (MW)</label>
                         <input type="number" name="capacity" id="lcoh-capacity" class="form-input" value="10" step="0.1" min="0.1" max="1000" required>
                     </div>
                     <div class="form-group" id="lcoh-capex-group">
-                        <label class="form-label" for="lcoh-capex-per-kw">CAPEX / 設備投資単価 (EUR/kW)</label>
-                        <input type="number" name="capex_per_kw" id="lcoh-capex-per-kw" class="form-input" placeholder="Default based on method" step="10" min="100" max="5000">
+                        <label class="form-label" for="lcoh-capex-per-kw" data-i18n="f.capex_per_kw">設備単価 (EUR/kW)</label>
+                        <input type="number" name="capex_per_kw" id="lcoh-capex-per-kw" class="form-input" placeholder="空欄なら製造方法の標準値" data-i18n-placeholder="ph.capex" step="10" min="100" max="5000">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-capex-subsidy-percent">CAPEX Subsidy / 補助率 (%)</label>
+                        <label class="form-label" for="lcoh-capex-subsidy-percent" data-i18n="f.capex_subsidy_pct">設備補助率 (%)</label>
                         <input type="number" name="capex_subsidy_percent" id="lcoh-capex-subsidy-percent" class="form-input" value="0" step="1" min="0" max="100">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-capex-subsidy-amount">CAPEX Subsidy Amount / 補助額 (EUR)</label>
+                        <label class="form-label" for="lcoh-capex-subsidy-amount" data-i18n="f.capex_subsidy_amt">設備補助額 (EUR)</label>
                         <input type="number" name="capex_subsidy_amount" id="lcoh-capex-subsidy-amount" class="form-input" value="0" step="10000" min="0">
                     </div>
                     <div class="form-group" id="lcoh-elec-group">
-                        <label class="form-label" for="lcoh-electricity-price">Electricity Price / 電力単価 (EUR/MWh)</label>
+                        <label class="form-label" for="lcoh-electricity-price" data-i18n="f.elec_price">電力単価 (EUR/MWh)</label>
                         <input type="number" name="electricity_price" id="lcoh-electricity-price" class="form-input" value="50" step="1" min="0" max="500">
                     </div>
                     <div class="form-group hidden" id="lcoh-gas-group">
-                        <label class="form-label" for="lcoh-natural-gas-price">Natural Gas Price / 天然ガス価格 (EUR/MWh)</label>
+                        <label class="form-label" for="lcoh-natural-gas-price" data-i18n="f.gas_price">天然ガス単価 (EUR/MWh)</label>
                         <input type="number" name="natural_gas_price" id="lcoh-natural-gas-price" class="form-input" value="30" step="1" min="0" max="200">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-operating-hours">Operating Hours / 年間稼働時間 (h/year)</label>
+                        <label class="form-label" for="lcoh-operating-hours" data-i18n="f.hours">年間稼働時間 (h/年)</label>
                         <input type="number" name="operating_hours" id="lcoh-operating-hours" class="form-input" value="4000" step="100" min="1000" max="8760">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-maintenance-days">Maintenance Downtime / 計画停止日数 (days/year)</label>
+                        <label class="form-label" for="lcoh-maintenance-days" data-i18n="f.downtime">計画停止日数 (日/年)</label>
                         <input type="number" name="maintenance_days" id="lcoh-maintenance-days" class="form-input" value="0" step="1" min="0" max="365">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-opex-percent">OPEX / 年間運転費 (% of CAPEX)</label>
+                        <label class="form-label" for="lcoh-opex-percent" data-i18n="f.opex_pct">固定運転費 (設備費に対する%)</label>
                         <input type="number" name="opex_percent" id="lcoh-opex-percent" class="form-input" value="3" step="0.1" min="0.5" max="10">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-labor-cost">Labor Cost / 人件費 (EUR/year)</label>
+                        <label class="form-label" for="lcoh-labor-cost" data-i18n="f.labor">人件費 (EUR/年)</label>
                         <input type="number" name="labor_cost" id="lcoh-labor-cost" class="form-input" value="0" step="10000" min="0">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-maintenance-cost">Maintenance Cost / 保守費用 (EUR/year)</label>
+                        <label class="form-label" for="lcoh-maintenance-cost" data-i18n="f.maint_cost">保守費 (EUR/年)</label>
                         <input type="number" name="maintenance_cost" id="lcoh-maintenance-cost" class="form-input" value="0" step="10000" min="0">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-discount-rate">Discount Rate / 割引率 (%)</label>
+                        <label class="form-label" for="lcoh-discount-rate" data-i18n="f.discount">割引率 (%)</label>
                         <input type="number" name="discount_rate" id="lcoh-discount-rate" class="form-input" value="6" step="0.5" min="2" max="15">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-project-lifetime">Project Lifetime / プロジェクト寿命 (years)</label>
+                        <label class="form-label" for="lcoh-project-lifetime" data-i18n="f.lifetime">事業期間 (年)</label>
                         <input type="number" name="project_lifetime" id="lcoh-project-lifetime" class="form-input" value="20" step="1" min="10" max="40">
                     </div>
                     <div class="form-group" id="lcoh-carbon-group">
-                        <label class="form-label" for="lcoh-carbon-price">Carbon Price / 炭素価格 (EUR/ton CO₂)</label>
+                        <label class="form-label" for="lcoh-carbon-price" data-i18n="f.carbon_price">炭素価格 (EUR/t-CO₂)</label>
                         <input type="number" name="carbon_price" id="lcoh-carbon-price" class="form-input" value="0" step="10" min="0" max="500">
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="lcoh-subsidies">Subsidy / 補助金 (EUR/kg H2)</label>
+                        <label class="form-label" for="lcoh-subsidies" data-i18n="f.subsidy">生産補助 (EUR/kg-H₂)</label>
                         <input type="number" name="subsidies" id="lcoh-subsidies" class="form-input" value="0" step="0.1" min="0">
                     </div>
-                    <button type="submit" class="submit-btn">Calculate LCOH</button>
+                    <button type="submit" class="submit-btn" data-i18n="btn.calc_lcoh">LCOHを計算</button>
                 </form>
 
                 <!-- Dashboard Form -->
@@ -716,24 +678,24 @@
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-violet)" stroke-width="2">
                                 <path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>
                             </svg>
-                            Saved Cases / 保存済みケース
+                            <span data-i18n="h.saved_cases">保存済みケース</span>
                         </div>
                         <button type="button" class="dashboard-clear-btn" data-action="clear-dashboard">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                             </svg>
-                            Clear All
+                            <span data-i18n="btn.clear_all">全削除</span>
                         </button>
                     </div>
 
                     <div class="dashboard-filter">
                         <select id="dashboard-type-filter" class="form-input" style="font-size: 0.8rem; padding: 0.5rem;">
-                            <option value="all">All Types / 全種類</option>
-                            <option value="lcoh">LCOH / 水素原価</option>
-                            <option value="property">Property / 物性</option>
-                            <option value="distillation">Distillation / 蒸留</option>
-                            <option value="extraction">Extraction / 抽出</option>
-                            <option value="absorption">Absorption / 吸収</option>
+                            <option value="all" data-i18n="opt.all_types">すべての計算</option>
+                            <option value="lcoh" data-i18n="tab.lcoh">水素原価</option>
+                            <option value="property" data-i18n="tab.property">物性推算</option>
+                            <option value="distillation" data-i18n="tab.distillation">蒸留塔設計</option>
+                            <option value="extraction" data-i18n="tab.extraction">液液抽出</option>
+                            <option value="absorption" data-i18n="tab.absorption">ガス吸収</option>
                         </select>
                     </div>
 
@@ -745,8 +707,8 @@
                                 <rect x="3" y="14" width="7" height="7" rx="1"/>
                                 <rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            <p data-i18n="label.no_saved_cases">No saved cases</p>
-                            <p class="dashboard-empty-hint" data-i18n="label.no_saved_cases_hint">Run calculations and click "Save to Dashboard" to compare results</p>
+                            <p data-i18n="label.no_saved_cases">保存済みケースなし</p>
+                            <p class="dashboard-empty-hint" data-i18n="label.no_saved_cases_hint">計算を実行し「ダッシュボード保存」で結果を保存してください</p>
                         </div>
                     </div>
 
@@ -757,7 +719,7 @@
                                 <rect x="7" y="10" width="3" height="8"/>
                                 <rect x="14" y="6" width="3" height="12"/>
                             </svg>
-                            Compare Selected
+                            <span id="compare-btn-label">あと2件選択してください</span>
                         </button>
                     </div>
                 </div>
@@ -768,7 +730,7 @@
                         <circle cx="12" cy="12" r="10"/>
                         <polyline points="12 6 12 12 16 14"/>
                     </svg>
-                    <span>History (<span id="history-count">0</span>)</span>
+                    <span><span data-i18n="label.history">計算履歴</span> (<span id="history-count">0</span>)</span>
                 </div>
                 <div class="history-list hidden" id="history-list"></div>
             </div>
@@ -777,12 +739,7 @@
         <!-- Results Panel -->
         <div class="panel results-panel">
             <div class="panel-header">
-                <div class="panel-icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-                    </svg>
-                </div>
-                <h2 class="panel-title">Analysis Results</h2>
+                <h2 class="panel-title" data-i18n="label.results">計算結果</h2>
             </div>
             <div class="panel-body">
                 <!-- Empty State -->
@@ -791,8 +748,8 @@
                         <path d="M9 3h6l2 4h4v14H3V7h4l2-4z"/>
                         <path d="M9 14l2 2 4-4"/>
                     </svg>
-                    <div class="empty-title">Ready for Analysis</div>
-                    <div class="empty-desc">Configure parameters and run calculation</div>
+                    <div class="empty-title" data-i18n="empty.title">まだ計算していません</div>
+                    <div class="empty-desc" data-i18n="empty.desc">左で計算の種類を選び、条件を入力して実行してください。</div>
                 </div>
 
                 <!-- Process Builder Form -->
@@ -806,23 +763,23 @@
                             <div class="flowsheet-toolbar">
                                 <button type="button" class="toolbar-btn" id="btn-calculate-flowsheet" data-action="flowsheet-calculate">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-                                    計算実行 / Calculate
+                                    <span data-i18n="btn.calculate">計算実行</span>
                                 </button>
                                 <button type="button" class="toolbar-btn" data-action="flowsheet-goalseek">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                                    ゴールシーク / Goal Seek
+                                    <span data-i18n="btn.goal_seek">ゴールシーク</span>
                                 </button>
                                 <button type="button" class="toolbar-btn" data-action="flowsheet-mermaid">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
-                                    Mermaid図
+                                    <span data-i18n="btn.mermaid">Mermaid図</span>
                                 </button>
                                 <button type="button" class="toolbar-btn" data-action="flowsheet-export-json">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                                    JSON出力
+                                    <span data-i18n="btn.export_json">JSON出力</span>
                                 </button>
                                 <button type="button" class="toolbar-btn toolbar-btn-danger" data-action="flowsheet-clear">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                    クリア
+                                    <span data-i18n="btn.clear">クリア</span>
                                 </button>
                             </div>
                             <div id="flowsheet-canvas" class="flowsheet-canvas"></div>
@@ -838,10 +795,10 @@
                 <!-- Spreadsheet View (overlay for any skill) -->
                 <div id="spreadsheet-view" class="spreadsheet-view hidden">
                     <div class="spreadsheet-header">
-                        <h3 id="spreadsheet-title">Spreadsheet View</h3>
+                        <h3 id="spreadsheet-title">表形式ビュー</h3>
                         <button type="button" class="toolbar-btn" id="btn-close-spreadsheet" data-action="close-spreadsheet">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                            閉じる / Close
+                            <span data-i18n="btn.close">閉じる</span>
                         </button>
                     </div>
                     <div id="spreadsheet-container"></div>
@@ -855,7 +812,7 @@
                         <div class="loader-ring"></div>
                         <div class="loader-ring"></div>
                     </div>
-                    <div class="loading-text" id="loading-text">Processing calculation...</div>
+                    <div class="loading-text" id="loading-text">計算中...</div>
                     <div class="loading-progress" id="loading-progress">
                         <div class="loading-progress-bar">
                             <div class="loading-progress-fill" id="loading-progress-fill"></div>
@@ -867,23 +824,22 @@
                 <!-- Property Result -->
                 <div id="property-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Property Estimation</div>
-                            <div class="result-subtitle" id="prop-substance">-</div>
+                            <div class="result-title" data-i18n="tab.property">物性推算</div>
+                            <div class="result-subtitle" id="prop-result-substance">-</div>
                         </div>
                     </div>
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label" id="prop-name">Property</div>
+                            <div class="result-label" id="prop-name">物性値</div>
                             <div class="result-value"><span id="prop-value">-</span><span class="result-unit" id="prop-unit"></span></div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Temperature</div>
+                            <div class="result-label" data-i18n="r.temperature">温度</div>
                             <div class="result-value"><span id="prop-temp-result">-</span><span class="result-unit">K</span></div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Pressure</div>
+                            <div class="result-label" data-i18n="r.pressure">圧力</div>
                             <div class="result-value"><span id="prop-press-result">-</span><span class="result-unit">kPa</span></div>
                         </div>
                     </div>
@@ -906,12 +862,12 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div class="chart-section">
                         <div class="chart-header">
-                            <div class="chart-title">Temperature Dependence</div>
+                            <div class="chart-title" data-i18n="h.temp_dependence">温度依存性</div>
                             <div class="chart-controls">
                                 <div class="chart-input-group">
                                     <span>T_min:</span>
@@ -923,7 +879,7 @@
                                     <input type="number" id="chart-tmax" class="chart-input" value="400">
                                     <span>K</span>
                                 </div>
-                                <button type="button" class="chart-btn" id="gen-chart">Generate</button>
+                                <button type="button" class="chart-btn" id="gen-chart" data-i18n="btn.plot">描画</button>
                             </div>
                         </div>
                         <canvas id="prop-chart" height="180"></canvas>
@@ -933,19 +889,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Show Calculation Steps
+                            <span data-i18n="btn.show_steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="property" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="property">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Download Report
+                            <span data-i18n="btn.download_report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="property">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Save to Dashboard
+                            <span data-i18n="btn.save_dashboard">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="prop-steps" class="steps-content hidden"></div>
@@ -954,70 +910,65 @@
                 <!-- Distillation Result -->
                 <div id="distillation-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Distillation Column Design</div>
+                            <div class="result-title" data-i18n="tab.distillation">蒸留塔設計</div>
                             <div class="result-subtitle" id="dist-system">-</div>
                         </div>
                     </div>
                     <div class="diagram-container">
                         <svg width="320" height="420" viewBox="0 0 320 420">
                             <defs>
-                                <linearGradient id="columnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                                    <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.3"/>
-                                    <stop offset="100%" stop-color="var(--accent-teal)" stop-opacity="0.1"/>
-                                </linearGradient>
                                 <marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--text-muted)"/>
                                 </marker>
                             </defs>
-                            <rect x="110" y="60" width="100" height="280" rx="8" fill="url(#columnGrad)" stroke="var(--accent-cyan)" stroke-width="2"/>
+                            <rect x="110" y="60" width="100" height="280" rx="4" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="2"/>
                             <g id="dist-trays"></g>
-                            <ellipse cx="160" cy="40" rx="45" ry="18" fill="rgba(0, 212, 255, 0.15)" stroke="var(--accent-cyan)" stroke-width="1.5"/>
-                            <text x="160" y="44" text-anchor="middle" font-size="10" fill="var(--accent-cyan)">Condenser</text>
-                            <ellipse cx="160" cy="360" rx="45" ry="18" fill="rgba(255, 107, 157, 0.15)" stroke="var(--accent-rose)" stroke-width="1.5"/>
-                            <text x="160" y="364" text-anchor="middle" font-size="10" fill="var(--accent-rose)">Reboiler</text>
+                            <ellipse cx="160" cy="40" rx="45" ry="18" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="1.5"/>
+                            <text x="160" y="44" text-anchor="middle" font-size="10" fill="var(--accent-cyan)" data-i18n="svg.condenser">凝縮器</text>
+                            <ellipse cx="160" cy="360" rx="45" ry="18" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="1.5"/>
+                            <text x="160" y="364" text-anchor="middle" font-size="10" fill="var(--accent-rose)" data-i18n="svg.reboiler">リボイラー</text>
                             <line x1="40" y1="190" x2="105" y2="190" stroke="var(--accent-teal)" stroke-width="3" marker-end="url(#arrow)"/>
-                            <text x="15" y="180" font-size="11" fill="var(--accent-teal)">Feed</text>
+                            <text x="15" y="180" font-size="11" fill="var(--accent-teal)" data-i18n="svg.feed">原料</text>
                             <text x="15" y="205" font-size="9" fill="var(--text-muted)" id="dist-feed-label">F = 100</text>
                             <path d="M160 22 V5 H270" stroke="var(--accent-cyan)" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-                            <text x="275" y="10" font-size="11" fill="var(--accent-cyan)">Distillate</text>
+                            <text x="275" y="10" font-size="11" fill="var(--accent-cyan)" data-i18n="svg.distillate">留出液</text>
                             <text x="275" y="25" font-size="9" fill="var(--text-muted)" id="dist-d-label">D = 40</text>
                             <line x1="160" y1="378" x2="160" y2="405" stroke="var(--accent-rose)" stroke-width="2" marker-end="url(#arrow)"/>
-                            <text x="175" y="410" font-size="11" fill="var(--accent-rose)">Bottoms</text>
+                            <text x="175" y="410" font-size="11" fill="var(--accent-rose)" data-i18n="svg.bottoms">缶出液</text>
                             <text x="175" y="395" font-size="9" fill="var(--text-muted)" id="dist-b-label">B = 60</text>
                             <circle cx="110" cy="190" r="6" fill="var(--accent-teal)" id="dist-feed-dot"/>
                         </svg>
                     </div>
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label">Theoretical Stages</div>
+                            <div class="result-label" data-i18n="r.stages_incl_reboiler">理論段数 (リボイラー含む)</div>
                             <div class="result-value" id="dist-stages">-</div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Feed Stage</div>
+                            <div class="result-label" data-i18n="r.feed_stage">原料供給段</div>
                             <div class="result-value" id="dist-feed-stage">-</div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Reflux Ratio</div>
+                            <div class="result-label" data-i18n="r.reflux">還流比</div>
                             <div class="result-value" id="dist-reflux">-</div>
                         </div>
                         <div class="result-card violet">
-                            <div class="result-label">Column Diameter</div>
+                            <div class="result-label" data-i18n="r.diameter">塔径</div>
                             <div class="result-value"><span id="dist-diam">-</span><span class="result-unit">m</span></div>
                         </div>
                     </div>
                     <table class="data-table">
                         <thead>
-                            <tr><th>Equipment</th><th>Heat Duty</th></tr>
+                            <tr><th data-i18n="th.equipment">機器</th><th data-i18n="th.heat_duty">熱負荷</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Condenser (Qc)</td><td id="dist-qc">-</td></tr>
-                            <tr><td>Reboiler (Qr)</td><td id="dist-qr">-</td></tr>
+                            <tr><td data-i18n="r.qc">凝縮器 Qc</td><td id="dist-qc">-</td></tr>
+                            <tr><td data-i18n="r.qr">リボイラー Qr</td><td id="dist-qr">-</td></tr>
                         </tbody>
                     </table>
                     <div id="dist-warnings" class="warning-box hidden">
-                        <div class="warning-title">⚠ Warnings</div>
+                        <div class="warning-title" data-i18n="h.warnings">注意</div>
                         <ul class="warning-list" id="dist-warn-list"></ul>
                     </div>
                     <div class="export-row" style="margin-top: 1rem;">
@@ -1037,7 +988,7 @@
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1045,19 +996,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="distillation" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="distillation">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="distillation">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="dist-steps" class="steps-content hidden"></div>
@@ -1066,9 +1017,8 @@
                 <!-- Mass Balance Result -->
                 <div id="mass_balance-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Mass Balance Analysis</div>
+                            <div class="result-title" data-i18n="tab.mass_balance">物質収支</div>
                             <div class="result-subtitle" id="mb-comps">-</div>
                         </div>
                     </div>
@@ -1085,24 +1035,24 @@
                                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-rose)"/>
                                 </marker>
                             </defs>
-                            <rect x="160" y="50" width="140" height="100" rx="12" fill="rgba(0, 212, 255, 0.1)" stroke="var(--accent-cyan)" stroke-width="2" id="mb-box"/>
-                            <text x="230" y="90" text-anchor="middle" font-size="14" fill="var(--accent-cyan)" font-weight="600">Process</text>
-                            <text x="230" y="108" text-anchor="middle" font-size="10" fill="var(--text-muted)">Unit</text>
-                            <text x="230" y="135" text-anchor="middle" font-size="9" fill="var(--text-dim)" id="mb-closure-svg">Closure: --%</text>
+                            <rect x="160" y="50" width="140" height="100" rx="4" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="2" id="mb-box"/>
+                            <text x="230" y="90" text-anchor="middle" font-size="14" fill="var(--accent-cyan)" font-weight="600" data-i18n="svg.process">プロセス</text>
+                            <text x="230" y="108" text-anchor="middle" font-size="10" fill="var(--text-muted)" data-i18n="svg.unit">ユニット</text>
+                            <text x="230" y="135" text-anchor="middle" font-size="9" fill="var(--text-dim)" id="mb-closure-svg">閉合率 --%</text>
                             <line x1="30" y1="100" x2="155" y2="100" stroke="var(--accent-teal)" stroke-width="4" marker-end="url(#arr-green)"/>
-                            <text x="10" y="80" font-size="11" fill="var(--accent-teal)" font-weight="500">Feed</text>
+                            <text x="10" y="80" font-size="11" fill="var(--accent-teal)" font-weight="500" data-i18n="svg.feed">原料</text>
                             <text x="10" y="125" font-size="9" fill="var(--text-muted)" id="mb-in-label">- mol/s</text>
                             <line x1="305" y1="70" x2="410" y2="35" stroke="var(--accent-cyan)" stroke-width="3" marker-end="url(#arr-blue)"/>
-                            <text x="350" y="25" font-size="11" fill="var(--accent-cyan)" font-weight="500">Distillate</text>
+                            <text x="350" y="25" font-size="11" fill="var(--accent-cyan)" font-weight="500" data-i18n="svg.distillate">留出液</text>
                             <text x="415" y="40" font-size="9" fill="var(--text-muted)" id="mb-out1-label">- mol/s</text>
                             <line x1="305" y1="130" x2="410" y2="165" stroke="var(--accent-rose)" stroke-width="3" marker-end="url(#arr-rose)"/>
-                            <text x="350" y="180" font-size="11" fill="var(--accent-rose)" font-weight="500">Bottoms</text>
+                            <text x="350" y="180" font-size="11" fill="var(--accent-rose)" font-weight="500" data-i18n="svg.bottoms">缶出液</text>
                             <text x="415" y="165" font-size="9" fill="var(--text-muted)" id="mb-out2-label">- mol/s</text>
                         </svg>
                     </div>
                     <div class="result-grid">
-                        <div class="result-card" style="grid-column: span 2; background: linear-gradient(135deg, rgba(0, 230, 118, 0.1), rgba(0, 255, 170, 0.05));">
-                            <div class="result-label">Mass Closure</div>
+                        <div class="result-card" style="grid-column: span 2;">
+                            <div class="result-label" data-i18n="r.closure">収支閉合率</div>
                             <div class="result-value" style="color: var(--success);"><span id="mb-closure">-</span><span class="result-unit">%</span></div>
                         </div>
                     </div>
@@ -1117,7 +1067,7 @@
                         </button>
                         <button type="button" class="export-btn template-btn" data-action="download-template" data-skill="mass_balance">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1125,19 +1075,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="mass_balance" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="mass_balance">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="mass_balance">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="mb-steps" class="steps-content hidden"></div>
@@ -1146,9 +1096,8 @@
                 <!-- Heat Balance Result -->
                 <div id="heat_balance-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Heat Balance Analysis</div>
+                            <div class="result-title" data-i18n="tab.heat_balance">熱収支</div>
                             <div class="result-subtitle" id="hb-sub">-</div>
                         </div>
                     </div>
@@ -1165,14 +1114,14 @@
                                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-amber)"/>
                                 </marker>
                             </defs>
-                            <rect x="130" y="40" width="160" height="100" rx="12" fill="rgba(255, 167, 38, 0.1)" stroke="var(--accent-amber)" stroke-width="2"/>
-                            <text x="210" y="85" text-anchor="middle" font-size="14" fill="var(--accent-amber)" font-weight="600">Heat Exchanger</text>
+                            <rect x="130" y="40" width="160" height="100" rx="4" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="2"/>
+                            <text x="210" y="85" text-anchor="middle" font-size="14" fill="var(--accent-amber)" font-weight="600" data-i18n="svg.hx">熱交換器</text>
                             <text x="210" y="105" text-anchor="middle" font-size="10" fill="var(--text-muted)">熱交換器</text>
                             <line x1="30" y1="90" x2="125" y2="90" stroke="var(--accent-cyan)" stroke-width="3" marker-end="url(#arr-in)"/>
-                            <text x="20" y="75" font-size="10" fill="var(--accent-cyan)">Inlet</text>
+                            <text x="20" y="75" font-size="10" fill="var(--accent-cyan)" data-i18n="svg.inlet">入口</text>
                             <text x="20" y="115" font-size="9" fill="var(--text-muted)" id="hb-t-in">T = 300 K</text>
                             <line x1="295" y1="90" x2="390" y2="90" stroke="var(--accent-rose)" stroke-width="3" marker-end="url(#arr-out)"/>
-                            <text x="350" y="75" font-size="10" fill="var(--accent-rose)">Outlet</text>
+                            <text x="350" y="75" font-size="10" fill="var(--accent-rose)" data-i18n="svg.outlet">出口</text>
                             <text x="350" y="115" font-size="9" fill="var(--text-muted)" id="hb-t-out">T = 400 K</text>
                             <line x1="210" y1="170" x2="210" y2="145" stroke="var(--accent-amber)" stroke-width="3" marker-end="url(#arr-q)"/>
                             <text x="210" y="178" text-anchor="middle" font-size="10" fill="var(--accent-amber)" id="hb-q-label">Q = 0 kW</text>
@@ -1180,35 +1129,35 @@
                     </div>
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label">Sensible Heat</div>
+                            <div class="result-label" data-i18n="r.sensible">顕熱</div>
                             <div class="result-value"><span id="hb-sens">-</span><span class="result-unit">kW</span></div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Latent Heat</div>
+                            <div class="result-label" data-i18n="r.latent">潜熱</div>
                             <div class="result-value"><span id="hb-lat">-</span><span class="result-unit">kW</span></div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Total Duty</div>
+                            <div class="result-label" data-i18n="r.total_duty">熱負荷 (理論)</div>
                             <div class="result-value"><span id="hb-total">-</span><span class="result-unit">kW</span></div>
                         </div>
                         <div class="result-card violet">
-                            <div class="result-label">Actual Duty</div>
+                            <div class="result-label" data-i18n="r.actual_duty">所要熱量 (効率考慮)</div>
                             <div class="result-value"><span id="hb-actual">-</span><span class="result-unit">kW</span></div>
                         </div>
                     </div>
                     <table class="data-table">
                         <thead>
-                            <tr><th>Phase Information</th><th>Value</th></tr>
+                            <tr><th data-i18n="th.phase">相の状態</th><th data-i18n="th.value">値</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Inlet Phase</td><td id="hb-phase-in">-</td></tr>
-                            <tr><td>Outlet Phase</td><td id="hb-phase-out">-</td></tr>
-                            <tr><td>Boiling Point</td><td id="hb-bp">-</td></tr>
-                            <tr><td>Phase Change</td><td id="hb-pc">-</td></tr>
+                            <tr><td data-i18n="r.phase_in">入口の相</td><td id="hb-phase-in">-</td></tr>
+                            <tr><td data-i18n="r.phase_out">出口の相</td><td id="hb-phase-out">-</td></tr>
+                            <tr><td data-i18n="r.bp">沸点</td><td id="hb-bp">-</td></tr>
+                            <tr><td data-i18n="r.phase_change">相変化</td><td id="hb-pc">-</td></tr>
                         </tbody>
                     </table>
                     <div id="hb-warnings" class="warning-box hidden">
-                        <div class="warning-title">⚠ Warnings</div>
+                        <div class="warning-title" data-i18n="h.warnings">注意</div>
                         <ul class="warning-list" id="hb-warn-list"></ul>
                     </div>
                     <div class="export-row" style="margin-top: 1rem;">
@@ -1222,7 +1171,7 @@
                         </button>
                         <button type="button" class="export-btn template-btn" data-action="download-template" data-skill="heat_balance">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1230,19 +1179,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="heat_balance" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="heat_balance">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="heat_balance">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="hb-steps" class="steps-content hidden"></div>
@@ -1251,9 +1200,8 @@
                 <!-- Liquid-Liquid Extraction Result -->
                 <div id="extraction-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Liquid-Liquid Extraction</div>
+                            <div class="result-title" data-i18n="tab.extraction">液液抽出</div>
                             <div class="result-subtitle" id="ext-system">-</div>
                         </div>
                     </div>
@@ -1272,65 +1220,61 @@
                                 <marker id="arr-ext" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-violet)"/>
                                 </marker>
-                                <linearGradient id="extractorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                    <stop offset="0%" style="stop-color:rgba(139, 92, 246, 0.2)"/>
-                                    <stop offset="100%" style="stop-color:rgba(0, 212, 255, 0.2)"/>
-                                </linearGradient>
                             </defs>
                             <!-- Extraction Column -->
-                            <rect x="180" y="40" width="120" height="240" rx="8" fill="url(#extractorGrad)" stroke="var(--accent-violet)" stroke-width="2"/>
-                            <text x="240" y="30" text-anchor="middle" font-size="12" fill="var(--text-muted)">Extraction Column</text>
+                            <rect x="180" y="40" width="120" height="240" rx="4" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="2"/>
+                            <text x="240" y="30" text-anchor="middle" font-size="12" fill="var(--text-muted)" data-i18n="svg.ext_column">抽出塔</text>
                             <!-- Stages -->
                             <g id="ext-stages-svg"></g>
                             <!-- Feed (enters mid-bottom) -->
                             <line x1="40" y1="220" x2="175" y2="220" stroke="var(--accent-teal)" stroke-width="3" marker-end="url(#arr-feed)"/>
-                            <text x="20" y="200" font-size="11" fill="var(--accent-teal)">Feed (F)</text>
+                            <text x="20" y="200" font-size="11" fill="var(--accent-teal)" data-i18n="svg.feed_f">原料 F</text>
                             <text x="20" y="240" font-size="9" fill="var(--text-muted)" id="ext-feed-label">100 kmol/h</text>
                             <!-- Solvent (enters top) -->
                             <line x1="240" y1="10" x2="240" y2="35" stroke="var(--accent-cyan)" stroke-width="3" marker-end="url(#arr-solv)"/>
-                            <text x="280" y="18" font-size="11" fill="var(--accent-cyan)">Solvent (S)</text>
+                            <text x="280" y="18" font-size="11" fill="var(--accent-cyan)" data-i18n="svg.solvent_s">抽剤 S</text>
                             <text x="280" y="32" font-size="9" fill="var(--text-muted)" id="ext-solv-label">50 kmol/h</text>
                             <!-- Raffinate (exits bottom) -->
                             <line x1="240" y1="285" x2="240" y2="310" stroke="var(--accent-amber)" stroke-width="3" marker-end="url(#arr-raff)"/>
-                            <text x="260" y="305" font-size="11" fill="var(--accent-amber)">Raffinate (R)</text>
+                            <text x="260" y="305" font-size="11" fill="var(--accent-amber)" data-i18n="svg.raffinate_r">抽残液 R</text>
                             <text x="260" y="295" font-size="9" fill="var(--text-muted)" id="ext-raff-label">- kmol/h</text>
                             <!-- Extract (exits top side) -->
                             <line x1="305" y1="80" x2="400" y2="80" stroke="var(--accent-violet)" stroke-width="3" marker-end="url(#arr-ext)"/>
-                            <text x="405" y="75" font-size="11" fill="var(--accent-violet)">Extract (E)</text>
+                            <text x="405" y="75" font-size="11" fill="var(--accent-violet)" data-i18n="svg.extract_e">抽出液 E</text>
                             <text x="405" y="92" font-size="9" fill="var(--text-muted)" id="ext-extract-label">- kmol/h</text>
                         </svg>
                     </div>
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label">Recovery / 抽出率</div>
-                            <div class="result-value"><span id="ext-recovery">-</span><span class="result-unit">%</span></div>
+                            <div class="result-label" data-i18n="r.recovery">抽出率</div>
+                            <div class="result-value"><span id="ext-result-recovery">-</span><span class="result-unit">%</span></div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Stages / 段数</div>
-                            <div class="result-value" id="ext-stages">-</div>
+                            <div class="result-label" data-i18n="r.stages">段数</div>
+                            <div class="result-value" id="ext-result-stages">-</div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Extraction Factor (E)</div>
+                            <div class="result-label" data-i18n="r.ext_factor">抽出因子 E</div>
                             <div class="result-value" id="ext-factor">-</div>
                         </div>
                         <div class="result-card violet">
-                            <div class="result-label">Distribution Coef (m)</div>
+                            <div class="result-label" data-i18n="r.dist_coef">分配係数 m</div>
                             <div class="result-value" id="ext-m">-</div>
                         </div>
                     </div>
                     <table class="data-table">
                         <thead>
-                            <tr><th>Stream</th><th>Flow (kmol/h)</th><th>Solute Composition</th></tr>
+                            <tr><th data-i18n="th.stream">流れ</th><th data-i18n="th.flow_kmolh">流量 (kmol/h)</th><th data-i18n="th.solute_comp">溶質モル分率</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Feed</td><td id="ext-tbl-feed">-</td><td id="ext-tbl-xf">-</td></tr>
-                            <tr><td>Solvent</td><td id="ext-tbl-solv">-</td><td id="ext-tbl-ys">-</td></tr>
-                            <tr><td>Raffinate</td><td id="ext-tbl-raff">-</td><td id="ext-tbl-xr">-</td></tr>
-                            <tr><td>Extract</td><td id="ext-tbl-extract">-</td><td id="ext-tbl-ye">-</td></tr>
+                            <tr><td data-i18n="svg.feed">原料</td><td id="ext-tbl-feed">-</td><td id="ext-tbl-xf">-</td></tr>
+                            <tr><td data-i18n="row.solvent">抽剤</td><td id="ext-tbl-solv">-</td><td id="ext-tbl-ys">-</td></tr>
+                            <tr><td data-i18n="row.raffinate">抽残液</td><td id="ext-tbl-raff">-</td><td id="ext-tbl-xr">-</td></tr>
+                            <tr><td data-i18n="row.extract">抽出液</td><td id="ext-tbl-extract">-</td><td id="ext-tbl-ye">-</td></tr>
                         </tbody>
                     </table>
                     <div id="ext-warnings" class="warning-box hidden">
-                        <div class="warning-title">⚠ Warnings</div>
+                        <div class="warning-title" data-i18n="h.warnings">注意</div>
                         <ul class="warning-list" id="ext-warn-list"></ul>
                     </div>
                     <div class="export-row" style="margin-top: 1rem;">
@@ -1344,7 +1288,7 @@
                         </button>
                         <button type="button" class="export-btn template-btn" data-action="download-template" data-skill="extraction">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1352,19 +1296,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="extraction" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="extraction">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="extraction">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="ext-steps" class="steps-content hidden"></div>
@@ -1373,9 +1317,8 @@
                 <!-- Gas Absorption Result -->
                 <div id="absorption-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-badge">✓</div>
                         <div class="result-title-group">
-                            <div class="result-title">Gas Absorption Tower</div>
+                            <div class="result-title" data-i18n="tab.absorption">ガス吸収</div>
                             <div class="result-subtitle" id="abs-system">-</div>
                         </div>
                     </div>
@@ -1394,70 +1337,66 @@
                                 <marker id="arr-liq-out" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
                                     <polygon points="0 0, 10 3.5, 0 7" fill="var(--accent-violet)"/>
                                 </marker>
-                                <linearGradient id="towerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                    <stop offset="0%" style="stop-color:rgba(0, 212, 255, 0.15)"/>
-                                    <stop offset="100%" style="stop-color:rgba(139, 92, 246, 0.15)"/>
-                                </linearGradient>
                             </defs>
                             <!-- Absorption Tower -->
-                            <rect x="150" y="40" width="120" height="260" rx="8" fill="url(#towerGrad)" stroke="var(--accent-cyan)" stroke-width="2"/>
-                            <text x="210" y="30" text-anchor="middle" font-size="12" fill="var(--text-muted)">Absorption Tower</text>
+                            <rect x="150" y="40" width="120" height="260" rx="4" fill="var(--bg-card)" stroke="var(--text-dim)" stroke-width="2"/>
+                            <text x="210" y="30" text-anchor="middle" font-size="12" fill="var(--text-muted)" data-i18n="svg.abs_tower">吸収塔</text>
                             <!-- Packing/Stages -->
                             <g id="abs-stages-svg"></g>
                             <!-- Gas In (bottom) -->
                             <path d="M80 280 L145 280" stroke="var(--accent-amber)" stroke-width="3" marker-end="url(#arr-gas-in)"/>
-                            <text x="40" y="265" font-size="11" fill="var(--accent-amber)">Gas In</text>
+                            <text x="40" y="265" font-size="11" fill="var(--accent-amber)" data-i18n="row.gas_in">入口ガス</text>
                             <text x="40" y="295" font-size="9" fill="var(--text-muted)" id="abs-gas-in-label">100 kmol/h</text>
                             <!-- Gas Out (top) -->
                             <path d="M210 35 V15 H320" stroke="var(--accent-teal)" stroke-width="2" marker-end="url(#arr-gas-out)"/>
-                            <text x="325" y="12" font-size="11" fill="var(--accent-teal)">Gas Out</text>
+                            <text x="325" y="12" font-size="11" fill="var(--accent-teal)" data-i18n="row.gas_out">出口ガス</text>
                             <text x="325" y="27" font-size="9" fill="var(--text-muted)" id="abs-gas-out-label">- kmol/h</text>
                             <!-- Liquid In (top) -->
                             <path d="M210 5 V35" stroke="var(--accent-cyan)" stroke-width="3" marker-end="url(#arr-liq-in)"/>
-                            <text x="230" y="20" font-size="11" fill="var(--accent-cyan)">Liquid In</text>
+                            <text x="230" y="20" font-size="11" fill="var(--accent-cyan)" data-i18n="row.liq_in">入口液</text>
                             <!-- Liquid Out (bottom) -->
                             <path d="M210 305 V330" stroke="var(--accent-violet)" stroke-width="3" marker-end="url(#arr-liq-out)"/>
-                            <text x="230" y="325" font-size="11" fill="var(--accent-violet)">Liquid Out</text>
+                            <text x="230" y="325" font-size="11" fill="var(--accent-violet)" data-i18n="row.liq_out">出口液</text>
                             <text x="230" y="338" font-size="9" fill="var(--text-muted)" id="abs-liq-out-label">- kmol/h</text>
                         </svg>
                     </div>
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label">Removal / 除去率</div>
+                            <div class="result-label" data-i18n="r.removal">除去率</div>
                             <div class="result-value"><span id="abs-removal">-</span><span class="result-unit">%</span></div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Stages / 段数</div>
+                            <div class="result-label" data-i18n="r.stages">段数</div>
                             <div class="result-value" id="abs-stages">-</div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Absorption Factor (A)</div>
+                            <div class="result-label" data-i18n="r.abs_factor">吸収因子 A</div>
                             <div class="result-value" id="abs-factor">-</div>
                         </div>
                         <div class="result-card violet">
-                            <div class="result-label">L/G Ratio</div>
+                            <div class="result-label" data-i18n="r.lg">液ガス比 L/G</div>
                             <div class="result-value" id="abs-lg">-</div>
                         </div>
                     </div>
                     <table class="data-table">
                         <thead>
-                            <tr><th>Stream</th><th>Flow (kmol/h)</th><th>Composition</th></tr>
+                            <tr><th data-i18n="th.stream">流れ</th><th data-i18n="th.flow_kmolh">流量 (kmol/h)</th><th data-i18n="th.comp">モル分率</th></tr>
                         </thead>
                         <tbody>
-                            <tr><td>Gas In</td><td id="abs-tbl-gin">-</td><td id="abs-tbl-yin">-</td></tr>
-                            <tr><td>Gas Out</td><td id="abs-tbl-gout">-</td><td id="abs-tbl-yout">-</td></tr>
-                            <tr><td>Liquid In</td><td id="abs-tbl-lin">-</td><td id="abs-tbl-xin">-</td></tr>
-                            <tr><td>Liquid Out</td><td id="abs-tbl-lout">-</td><td id="abs-tbl-xout">-</td></tr>
+                            <tr><td data-i18n="row.gas_in">入口ガス</td><td id="abs-tbl-gin">-</td><td id="abs-tbl-yin">-</td></tr>
+                            <tr><td data-i18n="row.gas_out">出口ガス</td><td id="abs-tbl-gout">-</td><td id="abs-tbl-yout">-</td></tr>
+                            <tr><td data-i18n="row.liq_in">入口液</td><td id="abs-tbl-lin">-</td><td id="abs-tbl-xin">-</td></tr>
+                            <tr><td data-i18n="row.liq_out">出口液</td><td id="abs-tbl-lout">-</td><td id="abs-tbl-xout">-</td></tr>
                         </tbody>
                     </table>
                     <div class="result-grid" style="margin-top: 1rem;">
                         <div class="result-card" style="grid-column: span 2;">
-                            <div class="result-label">Absorbed Amount / 吸収量</div>
+                            <div class="result-label" data-i18n="r.absorbed">吸収量</div>
                             <div class="result-value"><span id="abs-absorbed">-</span><span class="result-unit">kmol/h</span></div>
                         </div>
                     </div>
                     <div id="abs-warnings" class="warning-box hidden">
-                        <div class="warning-title">⚠ Warnings</div>
+                        <div class="warning-title" data-i18n="h.warnings">注意</div>
                         <ul class="warning-list" id="abs-warn-list"></ul>
                     </div>
                     <div class="export-row" style="margin-top: 1rem;">
@@ -1471,7 +1410,7 @@
                         </button>
                         <button type="button" class="export-btn template-btn" data-action="download-template" data-skill="absorption">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1479,19 +1418,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="absorption" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="absorption">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="absorption">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="abs-steps" class="steps-content hidden"></div>
@@ -1500,24 +1439,23 @@
                 <!-- LCOH Result -->
                 <div id="lcoh-result" class="result-section">
                     <div class="result-header">
-                        <div class="result-status success">✓</div>
                         <div class="result-info">
-                            <div class="result-title">LCOH (水素製造原価)</div>
-                            <div class="result-subtitle" id="lcoh-method-label">PEM Electrolysis</div>
+                            <div class="result-title" data-i18n="h.lcoh">水素製造原価 (LCOH)</div>
+                            <div class="result-subtitle" id="lcoh-method-label">PEM形水電解</div>
                         </div>
                     </div>
 
                     <!-- Main LCOH Value -->
                     <div class="result-grid" style="margin-bottom: 1.5rem;">
-                        <div class="result-card" style="grid-column: span 2; background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-cyan) 100%); color: white;">
-                            <div class="result-label" style="color: rgba(255,255,255,0.8);">Levelized Cost of Hydrogen</div>
-                            <div class="result-value" style="font-size: 2.5rem;"><span id="lcoh-value">-</span><span class="result-unit" style="font-size: 1rem; color: rgba(255,255,255,0.8);"> EUR/kg H₂</span></div>
+                        <div class="result-card" style="grid-column: span 2;">
+                            <div class="result-label" data-i18n="r.lcoh">均等化水素製造原価</div>
+                            <div class="result-value" style="font-size: 2.5rem;"><span id="lcoh-value">-</span><span class="result-unit" style="font-size: 1rem;"> EUR/kg H₂</span></div>
                         </div>
                     </div>
 
                     <!-- LCOH Breakdown Chart -->
                     <div style="margin-bottom: 1.5rem;">
-                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Cost Breakdown / コスト内訳</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;" data-i18n="h.cost_breakdown">コスト内訳</div>
                         <div id="lcoh-breakdown-chart" style="height: 200px; background: var(--card-bg); border-radius: 8px; padding: 1rem; border: 1px solid var(--glass-border);">
                             <!-- Bar chart will be rendered here -->
                         </div>
@@ -1525,19 +1463,19 @@
 
                     <div class="result-grid">
                         <div class="result-card">
-                            <div class="result-label">Annual Production / 年間生産量</div>
-                            <div class="result-value"><span id="lcoh-production">-</span><span class="result-unit">ton/year</span></div>
+                            <div class="result-label" data-i18n="r.annual_prod">年間生産量</div>
+                            <div class="result-value"><span id="lcoh-production">-</span><span class="result-unit" data-i18n="u.t_per_year">t/年</span></div>
                         </div>
                         <div class="result-card amber">
-                            <div class="result-label">Total CAPEX / 総投資額</div>
+                            <div class="result-label" data-i18n="r.total_capex">総設備費</div>
                             <div class="result-value"><span id="lcoh-capex">-</span><span class="result-unit">M EUR</span></div>
                         </div>
                         <div class="result-card rose">
-                            <div class="result-label">Energy Efficiency / エネルギー効率</div>
+                            <div class="result-label" data-i18n="r.energy_eff">エネルギー効率</div>
                             <div class="result-value"><span id="lcoh-efficiency">-</span><span class="result-unit">%</span></div>
                         </div>
                         <div class="result-card violet">
-                            <div class="result-label">CO₂ Intensity / CO₂排出原単位</div>
+                            <div class="result-label" data-i18n="r.co2">CO₂排出原単位</div>
                             <div class="result-value"><span id="lcoh-carbon">-</span><span class="result-unit">kg/kg H₂</span></div>
                         </div>
                     </div>
@@ -1545,28 +1483,28 @@
                     <!-- Cost Breakdown Table -->
                     <table class="data-table" style="margin-top: 1rem;">
                         <thead>
-                            <tr><th>Cost Component / コスト項目</th><th>EUR/kg H₂</th><th>Share / 割合</th></tr>
+                            <tr><th data-i18n="th.cost_item">コスト項目</th><th>EUR/kg H₂</th><th data-i18n="th.share">構成比</th></tr>
                         </thead>
                         <tbody id="lcoh-breakdown-table">
-                            <tr><td>CAPEX (設備投資)</td><td id="lcoh-tbl-capex">-</td><td id="lcoh-tbl-capex-pct">-</td></tr>
-                            <tr><td>Energy (エネルギー)</td><td id="lcoh-tbl-energy">-</td><td id="lcoh-tbl-energy-pct">-</td></tr>
-                            <tr><td>OPEX (運転費・基礎)</td><td id="lcoh-tbl-opex">-</td><td id="lcoh-tbl-opex-pct">-</td></tr>
-                            <tr><td>Labor (人件費)</td><td id="lcoh-tbl-labor">-</td><td id="lcoh-tbl-labor-pct">-</td></tr>
-                            <tr><td>Maintenance (保守費)</td><td id="lcoh-tbl-maint">-</td><td id="lcoh-tbl-maint-pct">-</td></tr>
-                            <tr><td>Stack Replacement (スタック交換)</td><td id="lcoh-tbl-stack">-</td><td id="lcoh-tbl-stack-pct">-</td></tr>
-                            <tr><td>Water (水)</td><td id="lcoh-tbl-water">-</td><td id="lcoh-tbl-water-pct">-</td></tr>
-                            <tr><td>Carbon Cost (炭素コスト)</td><td id="lcoh-tbl-carbon">-</td><td id="lcoh-tbl-carbon-pct">-</td></tr>
-                            <tr><td>Revenue/Subsidy (収益/補助)</td><td id="lcoh-tbl-revenue">-</td><td id="lcoh-tbl-revenue-pct">-</td></tr>
+                            <tr><td data-i18n="c.capex">設備費 (CAPEX)</td><td id="lcoh-tbl-capex">-</td><td id="lcoh-tbl-capex-pct">-</td></tr>
+                            <tr><td data-i18n="c.energy">エネルギー費</td><td id="lcoh-tbl-energy">-</td><td id="lcoh-tbl-energy-pct">-</td></tr>
+                            <tr><td data-i18n="c.opex">固定運転費</td><td id="lcoh-tbl-opex">-</td><td id="lcoh-tbl-opex-pct">-</td></tr>
+                            <tr><td data-i18n="c.labor">人件費</td><td id="lcoh-tbl-labor">-</td><td id="lcoh-tbl-labor-pct">-</td></tr>
+                            <tr><td data-i18n="c.maintenance">保守費</td><td id="lcoh-tbl-maint">-</td><td id="lcoh-tbl-maint-pct">-</td></tr>
+                            <tr><td data-i18n="c.stack">スタック交換費</td><td id="lcoh-tbl-stack">-</td><td id="lcoh-tbl-stack-pct">-</td></tr>
+                            <tr><td data-i18n="c.water">用水費</td><td id="lcoh-tbl-water">-</td><td id="lcoh-tbl-water-pct">-</td></tr>
+                            <tr><td data-i18n="c.carbon">炭素コスト</td><td id="lcoh-tbl-carbon">-</td><td id="lcoh-tbl-carbon-pct">-</td></tr>
+                            <tr><td data-i18n="c.revenue">副産物収入・補助</td><td id="lcoh-tbl-revenue">-</td><td id="lcoh-tbl-revenue-pct">-</td></tr>
                         </tbody>
                     </table>
 
                     <!-- Sensitivity Analysis -->
                     <div style="margin-top: 1.5rem;">
-                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;">Sensitivity Analysis / 感度分析</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem;" data-i18n="h.sensitivity">感度分析</div>
                         <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
-                            <button type="button" class="unit-chip active" id="sens-elec-btn" data-sens="electricity">Electricity Price</button>
-                            <button type="button" class="unit-chip" id="sens-capex-btn" data-sens="capex">CAPEX</button>
-                            <button type="button" class="unit-chip" id="sens-hours-btn" data-sens="hours">Operating Hours</button>
+                            <button type="button" class="unit-chip active" id="sens-elec-btn" data-sens="electricity" data-i18n="sens.elec">電力単価</button>
+                            <button type="button" class="unit-chip" id="sens-capex-btn" data-sens="capex" data-i18n="sens.capex">設備単価</button>
+                            <button type="button" class="unit-chip" id="sens-hours-btn" data-sens="hours" data-i18n="sens.hours">稼働時間</button>
                         </div>
                         <div id="lcoh-sensitivity-chart" style="height: 220px; background: var(--card-bg); border-radius: 8px; padding: 1rem; border: 1px solid var(--glass-border);">
                             <!-- Sensitivity chart will be rendered here -->
@@ -1584,7 +1522,7 @@
                         </button>
                         <button type="button" class="export-btn template-btn" data-action="download-template" data-skill="lcoh">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                            Template
+                            <span data-i18n="btn.template">入力テンプレート</span>
                         </button>
                     </div>
                     <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
@@ -1592,19 +1530,19 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 5v14M5 12h14"/>
                             </svg>
-                            Steps
+                            <span data-i18n="btn.steps">計算過程を表示</span>
                         </button>
-                        <button type="button" class="steps-toggle" data-action="download-report" data-type="lcoh" style="background: var(--accent-amber);">
+                        <button type="button" class="steps-toggle" data-action="download-report" data-type="lcoh">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Report
+                            <span data-i18n="btn.report">レポート出力</span>
                         </button>
                         <button type="button" class="save-dashboard-btn" data-action="save-dashboard" data-type="lcoh">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
                             </svg>
-                            Dashboard
+                            <span data-i18n="btn.save_short">ダッシュボード保存</span>
                         </button>
                     </div>
                     <div id="lcoh-steps" class="steps-content hidden"></div>
@@ -1612,51 +1550,50 @@
 
                 <!-- Dashboard Result -->
                 <div id="dashboard-result" class="result-section">
-                    <div class="result-header" style="border-bottom: 2px solid var(--accent-violet);">
-                        <div class="result-badge" style="background: var(--accent-violet);">📊</div>
+                    <div class="result-header">
                         <div class="result-title-group">
-                            <div class="result-title" style="color: var(--accent-violet);">Case Comparison Dashboard</div>
-                            <div class="result-subtitle" id="dashboard-subtitle">Select cases to compare</div>
+                            <div class="result-title" data-i18n="h.compare">ケース比較</div>
+                            <div class="result-subtitle" id="dashboard-subtitle" data-i18n="h.compare_hint">左の一覧から比較するケースを選んでください</div>
                         </div>
                     </div>
 
                     <!-- Comparison Summary Cards -->
                     <div class="dashboard-summary" id="dashboard-summary">
                         <div class="dashboard-summary-card">
-                            <div class="summary-label" data-i18n="label.case_count">Cases Selected</div>
+                            <div class="summary-label" data-i18n="label.case_count">ケース数</div>
                             <div class="summary-value" id="dash-case-count">0</div>
                         </div>
                         <div class="dashboard-summary-card">
-                            <div class="summary-label" data-i18n="label.best_case">Best Case</div>
+                            <div class="summary-label" data-i18n="label.best_case">ベストケース</div>
                             <div class="summary-value" id="dash-best-case">-</div>
                         </div>
                         <div class="dashboard-summary-card">
-                            <div class="summary-label" data-i18n="label.average">Average</div>
+                            <div class="summary-label" data-i18n="label.average">平均値</div>
                             <div class="summary-value" id="dash-average">-</div>
                         </div>
                         <div class="dashboard-summary-card">
-                            <div class="summary-label" data-i18n="label.range">Range</div>
+                            <div class="summary-label" data-i18n="label.range">範囲</div>
                             <div class="summary-value" id="dash-range">-</div>
                         </div>
                     </div>
-                    <div id="dash-mixed-note" class="hidden" style="padding: 0.5rem 1rem; font-size: 0.85rem; color: var(--accent-amber); background: rgba(255,167,38,0.1); border-radius: 8px; margin-bottom: 1rem;"></div>
+                    <div id="dash-mixed-note" class="hidden" style="padding: 0.5rem 1rem; font-size: 0.85rem; color: var(--accent-amber); background: color-mix(in srgb, var(--warning) 10%, transparent); border-radius: 3px; margin-bottom: 1rem;"></div>
 
                     <!-- Comparison Chart -->
                     <div class="dashboard-chart-container">
                         <div class="chart-header">
-                            <span class="chart-title">Cost Breakdown Comparison / コスト比較</span>
+                            <span class="chart-title" data-i18n="h.cost_compare">コスト内訳の比較</span>
                             <div class="chart-controls">
                                 <button type="button" class="chart-type-btn active" data-chart-type="bar" data-action="set-dashboard-chart-type" data-value="bar">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <rect x="3" y="10" width="4" height="11"/><rect x="10" y="6" width="4" height="15"/><rect x="17" y="3" width="4" height="18"/>
                                     </svg>
                                 </button>
-                                <button type="button" class="chart-type-btn" data-chart-type="stacked" data-action="set-dashboard-chart-type" data-value="stacked" title="Stacked / 積み上げ">
+                                <button type="button" class="chart-type-btn" data-chart-type="stacked" data-action="set-dashboard-chart-type" data-value="stacked" title="積み上げ" data-i18n-title="tt.stacked">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <rect x="3" y="3" width="4" height="18"/><rect x="10" y="3" width="4" height="18"/><rect x="17" y="3" width="4" height="18"/>
                                     </svg>
                                 </button>
-                                <button type="button" class="chart-type-btn" data-chart-type="percent" data-action="set-dashboard-chart-type" data-value="percent" title="100% Stacked / 割合">
+                                <button type="button" class="chart-type-btn" data-chart-type="percent" data-action="set-dashboard-chart-type" data-value="percent" title="構成比" data-i18n-title="tt.stacked100">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <rect x="3" y="3" width="4" height="18"/><rect x="10" y="3" width="4" height="18"/><rect x="17" y="3" width="4" height="18"/>
                                         <line x1="1" y1="12" x2="23" y2="12" stroke-dasharray="2"/>
@@ -1670,17 +1607,17 @@
                     <!-- Comparison Table -->
                     <div class="dashboard-table-container">
                         <div class="table-header">
-                            <span class="table-title">Detailed Comparison / 詳細比較</span>
+                            <span class="table-title" data-i18n="h.detail_compare">詳細比較</span>
                         </div>
                         <div class="table-scroll">
                             <table class="dashboard-table" id="dashboard-table">
                                 <thead>
                                     <tr>
-                                        <th>Case Name</th>
-                                        <th>Type</th>
-                                        <th>Main Result</th>
-                                        <th>Details</th>
-                                        <th>Actions</th>
+                                        <th data-i18n="th.case_name">ケース名</th>
+                                        <th data-i18n="th.type">計算の種類</th>
+                                        <th data-i18n="th.main_result">主な結果</th>
+                                        <th data-i18n="th.details">詳細</th>
+                                        <th data-i18n="th.actions">操作</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dashboard-table-body">
@@ -1695,13 +1632,13 @@
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Export CSV
+                            <span data-i18n="btn.export_csv">CSV出力</span>
                         </button>
                         <button type="button" class="export-btn" data-action="export-dashboard-png">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
                             </svg>
-                            Export Chart
+                            <span data-i18n="btn.export_chart">グラフを画像で保存</span>
                         </button>
                     </div>
                 </div>
@@ -1710,7 +1647,7 @@
     </main>
 
     <!-- Feedback FAB -->
-    <button class="feedback-fab" id="feedback-fab" title="フィードバック / Feedback" aria-label="フィードバックを送る">
+    <button class="feedback-fab" id="feedback-fab" title="フィードバック" data-i18n-title="tt.feedback" aria-label="フィードバックを送る">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
@@ -1724,7 +1661,7 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
                 </svg>
-                フィードバック / Feedback
+                <span data-i18n="fb.title">フィードバック</span>
             </span>
             <button class="feedback-modal-close" id="feedback-modal-close" aria-label="閉じる">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1733,39 +1670,39 @@
             </button>
         </div>
         <form id="feedback-form" class="feedback-form">
-            <label class="feedback-label">カテゴリ / Category</label>
+            <label class="feedback-label" data-i18n="fb.category">種類</label>
             <div class="feedback-categories">
-                <label class="feedback-cat"><input type="radio" name="fb-category" value="bug" checked><span>🐛 Bug</span></label>
-                <label class="feedback-cat"><input type="radio" name="fb-category" value="feature"><span>✨ Feature</span></label>
-                <label class="feedback-cat"><input type="radio" name="fb-category" value="question"><span>❓ Question</span></label>
-                <label class="feedback-cat"><input type="radio" name="fb-category" value="other"><span>💬 Other</span></label>
+                <label class="feedback-cat"><input type="radio" name="fb-category" value="bug" checked><span data-i18n="fb.bug">不具合</span></label>
+                <label class="feedback-cat"><input type="radio" name="fb-category" value="feature"><span data-i18n="fb.feature">機能の要望</span></label>
+                <label class="feedback-cat"><input type="radio" name="fb-category" value="question"><span data-i18n="fb.question">質問</span></label>
+                <label class="feedback-cat"><input type="radio" name="fb-category" value="other"><span data-i18n="fb.other">その他</span></label>
             </div>
-            <label class="feedback-label" for="fb-name">名前 / Name <span class="feedback-optional">(任意 / optional)</span></label>
-            <input type="text" id="fb-name" class="feedback-input" placeholder="Anonymous" maxlength="100" autocomplete="off">
-            <label class="feedback-label" for="fb-message">メッセージ / Message</label>
-            <textarea id="fb-message" class="feedback-textarea" placeholder="ご意見・ご要望をお聞かせください / Share your thoughts..." maxlength="2000" required></textarea>
+            <label class="feedback-label" for="fb-name"><span data-i18n="fb.name">名前</span> <span class="feedback-optional" data-i18n="fb.optional">(任意)</span></label>
+            <input type="text" id="fb-name" class="feedback-input" placeholder="匿名" data-i18n-placeholder="ph.anonymous" maxlength="100" autocomplete="off">
+            <label class="feedback-label" for="fb-message" data-i18n="fb.message">内容</label>
+            <textarea id="fb-message" class="feedback-textarea" placeholder="気づいた点や要望を書いてください" data-i18n-placeholder="ph.feedback" maxlength="2000" required></textarea>
             <div class="feedback-char-count"><span id="fb-char-count">0</span> / 2000</div>
             <button type="submit" class="feedback-submit" id="feedback-submit">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
                 </svg>
-                送信 / Send
+                <span data-i18n="fb.send">送信</span>
             </button>
         </form>
         <div class="feedback-result hidden" id="feedback-result">
             <div class="feedback-result-icon">✓</div>
-            <p>フィードバックを送信しました！<br>Thank you for your feedback!</p>
+            <p>フィードバックを送信しました！<br><span data-i18n="fb.thanks">送信しました。ありがとうございます。</span></p>
         </div>
     </div>
 
     <!-- Footer -->
     <footer>
-        <div class="footer-brand">ChemEng <span style="font-size: 0.75rem; color: var(--text-muted);">v1.0.0 — Updated 2026-04-05</span></div>
+        <div class="footer-brand">ChemEng <span style="font-size: 0.75rem; color: var(--text-muted);">v1.0.0 (2026-04-05)</span></div>
         <div class="footer-links">
             <a href="https://github.com/Taguchi-1989/chemEng" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
-            <a href="/docs" target="_blank" rel="noopener" class="footer-link">API Documentation</a>
+            <a href="/docs" target="_blank" rel="noopener" class="footer-link" data-i18n="ft.api_docs">APIドキュメント</a>
         </div>
-        <div class="footer-powered">Powered by thermo/chemicals</div>
+        <div class="footer-powered" data-i18n="ft.powered">物性データ: thermo / chemicals</div>
     </footer>
 
     <script defer src="/js/config.js"></script>

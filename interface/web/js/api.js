@@ -99,9 +99,9 @@ async function checkStatus() {
         const res = await fetch('/api');
         const data = await res.json();
         dot.className = 'status-dot online';
-        text.textContent = data.mode || 'Online';
+        text.textContent = data.mode || t('online');
     } catch {
         dot.className = 'status-dot offline';
-        text.textContent = 'Offline';
+        text.textContent = t('offline');
     }
 }

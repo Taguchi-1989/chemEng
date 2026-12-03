@@ -1,7 +1,7 @@
 # ChemEng Docker Image
-# Python 3.10 + FastAPI
+# Python 3.11 + FastAPI
 
-FROM python:3.10-slim
+FROM python:3.11-slim
 
 LABEL maintainer="ZEAL-BOOT-CAMP"
 LABEL description="ChemEng - Chemical Engineering Calculation Module"

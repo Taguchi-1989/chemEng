@@ -556,7 +556,7 @@ def create_app() -> FastAPI:
                 loop.run_in_executor(None, _run_calculation),
                 timeout=30.0,
             )
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning("Calculation timed out: skill=%s", skill_id)
             return CalculationResponse(
                 success=False,
@@ -965,7 +965,7 @@ def create_app() -> FastAPI:
                 timeout=60.0,
             )
             return result
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return {"success": False, "error": "Flowsheet calculation timed out (60s)"}
         except Exception as e:
             logger.error("Flowsheet calculation error: %s", e, exc_info=True)
@@ -996,7 +996,7 @@ def create_app() -> FastAPI:
                 timeout=120.0,
             )
             return result
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return {"success": False, "error": "Goal seek timed out (120s)"}
         except Exception as e:
             logger.error("Goal seek error: %s", e, exc_info=True)

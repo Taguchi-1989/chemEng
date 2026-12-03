@@ -200,7 +200,7 @@ function openBlockEditor(nodeId) {
         flowsheetEditor.updateNodeDataFromId(nodeId, nodeData.data);
         saveFlowsheet();
         overlay.remove();
-        toast('パラメータを保存しました / Parameters saved', 'success');
+        toast(tr('パラメータを保存しました', 'Parameters saved'), 'success');
     };
     overlay.addEventListener('keydown', e => { if (e.key === 'Escape') overlay.remove(); });
 }
@@ -267,7 +267,7 @@ async function calculateFlowsheet() {
 
     const flowsheetPayload = buildFlowsheetPayload();
     if (!flowsheetPayload) {
-        toast('フローシートが空です / Flowsheet is empty', 'warning');
+        toast(tr('フローシートが空です', 'Flowsheet is empty'), 'warning');
         return;
     }
 
@@ -287,7 +287,7 @@ async function calculateFlowsheet() {
 
         if (result.success) {
             updateFlowsheetResults(result);
-            toast('計算完了 / Calculation complete', 'success');
+            toast(t('msg.complete'), 'success');
         } else {
             const errMsg = result.warnings ? result.warnings.join('; ') : 'Calculation failed';
             toast(errMsg, 'error');
@@ -299,7 +299,7 @@ async function calculateFlowsheet() {
         }
     } catch (err) {
         console.error('Flowsheet calculation error:', err);
-        toast('計算エラー / Calculation error', 'error');
+        toast(tr('計算エラー', 'Calculation error'), 'error');
     } finally {
         if (calcBtn) {
             calcBtn.disabled = false;
@@ -466,9 +466,9 @@ function renderFlowsheetConvergence(convergence) {
                 datasets: [{
                     label: '最大残差 / Max Residual',
                     data: residuals,
-                    borderColor: '#00d4ff',
-                    backgroundColor: 'rgba(0, 212, 255, 0.1)',
-                    tension: 0.3,
+                    borderColor: '#4a7fc1',
+                    backgroundColor: 'transparent',
+                    tension: 0,
                 }],
             },
             options: {
@@ -495,7 +495,7 @@ function renderFlowsheetConvergence(convergence) {
 function openGoalSeekDialog() {
     const payload = buildFlowsheetPayload();
     if (!payload) {
-        toast('フローシートが空です / Flowsheet is empty', 'warning');
+        toast(tr('フローシートが空です', 'Flowsheet is empty'), 'warning');
         return;
     }
 
@@ -581,10 +581,10 @@ function openGoalSeekDialog() {
                 updateFlowsheetResults(result);
                 if (result.convergence) renderFlowsheetConvergence(result.convergence);
             } else {
-                toast(result.error || 'Goal seek failed', 'error');
+                toast(result.error || tr('ゴールシークが収束しませんでした', 'Goal seek did not converge'), 'error');
             }
         } catch (err) {
-            toast('ゴールシーク エラー / Goal seek error', 'error');
+            toast(tr('ゴールシーク エラー', 'Goal seek error'), 'error');
         }
 
         overlay.remove();
@@ -646,7 +646,7 @@ function clearFlowsheet() {
     if (resultsPanel) resultsPanel.innerHTML = '';
     const convergencePanel = document.getElementById('convergence-panel');
     if (convergencePanel) convergencePanel.innerHTML = '';
-    toast('フローシートをクリアしました / Flowsheet cleared', 'success');
+    toast(tr('フローシートをクリアしました', 'Flowsheet cleared'), 'success');
 }
 
 function exportFlowsheetJSON() {

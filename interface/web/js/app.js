@@ -7,6 +7,9 @@ setInterval(checkStatus, 30000);
 // ==================== Theme (initialize immediately) ====================
 initTheme();
 
+// Static copy follows the saved language (Japanese unless the user chose English).
+applyLanguage();
+
 document.getElementById('theme-toggle').onclick = () => {
     const isLight = document.documentElement.getAttribute('data-theme') === 'light';
     if (isLight) {
@@ -237,12 +240,12 @@ initAllCharts();
 
 // ==================== Export Buttons ====================
 document.getElementById('export-json').onclick = () => {
-    if (!lastResult) return toast('No data to export', 'warning');
+    if (!lastResult) return toast(tr('出力するデータがありません', 'Nothing to export'), 'warning');
     exportJSON('property_estimation');
 };
 
 document.getElementById('export-csv').onclick = () => {
-    if (!lastResult) return toast('No data to export', 'warning');
+    if (!lastResult) return toast(tr('出力するデータがありません', 'Nothing to export'), 'warning');
     exportCSV('property_estimation');
 };
 
@@ -286,7 +289,7 @@ document.getElementById('confirm-import').onclick = async () => {
         document.getElementById('import-modal').classList.add('hidden');
         resetImportModal();
 
-        toast(`Executing ${cases.length} cases... / ${cases.length}件を一括実行中...`, 'info');
+        toast(tr(`${cases.length}件を一括実行中...`, `Running ${cases.length} cases...`), 'info');
 
         try {
             const resp = await calculateBatch(cases);
@@ -311,9 +314,9 @@ document.getElementById('confirm-import').onclick = async () => {
             const dashTab = document.querySelector('[data-tab="dashboard"]');
             if (dashTab && typeof activateTab === 'function') activateTab(dashTab);
 
-            toast(`Batch complete: ${resp.succeeded}/${resp.total} succeeded (${resp.execution_time_ms}ms) / 一括実行完了`, 'success');
+            toast(tr(`一括実行完了: ${resp.total}件中${resp.succeeded}件成功 (${resp.execution_time_ms} ms)`, `Batch complete: ${resp.succeeded} of ${resp.total} succeeded (${resp.execution_time_ms} ms)`), 'success');
         } catch (e) {
-            toast('Batch execution failed: ' + e.message, 'error');
+            toast(tr('一括実行に失敗しました: ', 'Batch run failed: ') + e.message, 'error');
         }
         return;
     }
@@ -328,7 +331,7 @@ document.getElementById('confirm-import').onclick = async () => {
     document.getElementById('import-modal').classList.add('hidden');
     resetImportModal();
 
-    toast('Parameters imported! / パラメータをインポートしました', 'success');
+    toast(tr('パラメータを読み込みました', 'Parameters imported'), 'success');
 };
 
 // ==================== Keyboard Shortcut ====================
@@ -350,7 +353,7 @@ document.addEventListener('keydown', e => {
         btn.onclick = () => {
             const steps = document.getElementById(`${prefix}-steps`);
             const hidden = steps.classList.toggle('hidden');
-            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${hidden ? 'M12 5v14M5 12h14' : 'M5 12h14'}"/></svg> ${hidden ? 'Show' : 'Hide'} Calculation Steps`;
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${hidden ? 'M12 5v14M5 12h14' : 'M5 12h14'}"/></svg> ${hidden ? tr('計算過程を表示', 'Show calculation steps') : tr('計算過程を隠す', 'Hide calculation steps')}`;
         };
     }
 });
@@ -381,8 +384,8 @@ document.querySelectorAll('.submit-btn[type="submit"]').forEach(btn => {
     const suggestBtn = document.createElement('button');
     suggestBtn.type = 'button';
     suggestBtn.className = 'submit-btn secondary ai-suggest-btn';
-    suggestBtn.style.cssText = 'background: var(--accent-violet); margin-left: 0.5rem;';
-    suggestBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg> AI提案`;
+    suggestBtn.style.cssText = 'margin-top: 0.4rem;';
+    suggestBtn.innerHTML = 'AI提案';
     suggestBtn.onclick = async () => {
         suggestBtn.disabled = true;
         suggestBtn.textContent = '提案中...';
@@ -398,13 +401,13 @@ document.querySelectorAll('.submit-btn[type="submit"]').forEach(btn => {
             if (data.success && data.suggestions && data.suggestions.length > 0) {
                 showSuggestionPopover(data.suggestions, form, suggestBtn);
             } else {
-                toast(data.error || 'No suggestions available / 提案はありません', 'info');
+                toast(data.error || t('msg.no_suggestions'), 'info');
             }
         } catch (err) {
-            toast('AI提案エラー: ' + (err.message || 'Unknown error'), 'error');
+            toast(tr('提案を取得できませんでした: ', 'Could not get suggestions: ') + (err.message || ''), 'error');
         } finally {
             suggestBtn.disabled = false;
-            suggestBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg> AI提案`;
+            suggestBtn.innerHTML = 'AI提案';
         }
     };
 
@@ -418,27 +421,26 @@ function showSuggestionPopover(suggestions, form, anchor) {
     popover.className = 'suggestion-popover';
     popover.style.cssText = `
         position: absolute; z-index: 1000; background: var(--bg-panel);
-        border: 1px solid var(--accent-violet); border-radius: 12px;
-        padding: 1rem; max-width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-        backdrop-filter: blur(20px);
+        border: 1px solid var(--glass-border); border-radius: 4px;
+        padding: 0.75rem 1rem; max-width: 360px; box-shadow: 0 4px 14px rgba(0,0,0,0.18);
     `;
 
-    let html = '<div style="font-weight:600;color:var(--accent-violet);margin-bottom:0.75rem;">AI Parameter Suggestions</div>';
+    let html = '<div style="font-weight:600;color:var(--text-bright);margin-bottom:0.5rem;">AI Parameter Suggestions</div>';
     suggestions.forEach((s, i) => {
         html += `<div style="padding:0.5rem 0;border-bottom:1px solid var(--glass-border);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
                 <span><strong>${escapeHtml(s.param)}</strong>: ${escapeHtml(String(s.value))}</span>
                 <button class="suggest-apply-btn" data-idx="${i}" style="
-                    background:var(--accent-violet);color:#fff;border:none;
-                    border-radius:6px;padding:0.2rem 0.6rem;cursor:pointer;font-size:0.8rem;
+                    background:var(--bg-panel);color:var(--text-bright);border:1px solid var(--glass-border);
+                    border-radius:3px;padding:0.15rem 0.6rem;cursor:pointer;font-size:0.8rem;
                 ">Apply</button>
             </div>
             <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">${escapeHtml(s.reason || '')}</div>
         </div>`;
     });
     html += `<button class="suggest-apply-all" style="
-        margin-top:0.75rem;width:100%;background:var(--accent-violet);color:#fff;
-        border:none;border-radius:8px;padding:0.5rem;cursor:pointer;
+        margin-top:0.75rem;width:100%;background:var(--accent);color:var(--on-accent);
+        border:1px solid var(--accent);border-radius:3px;padding:0.45rem;cursor:pointer;font-weight:600;
     ">Apply All / すべて適用</button>`;
 
     popover.innerHTML = html;
@@ -456,7 +458,7 @@ function showSuggestionPopover(suggestions, form, anchor) {
                 input.value = s.value;
                 input.dispatchEvent(new Event('change', { bubbles: true }));
             }
-            btn.textContent = 'Applied';
+            btn.textContent = tr('適用済み', 'Applied');
             btn.disabled = true;
         };
     });
@@ -471,7 +473,7 @@ function showSuggestionPopover(suggestions, form, anchor) {
             }
         });
         popover.remove();
-        toast('All suggestions applied / すべて適用しました', 'success');
+        toast(t('msg.suggestions_applied'), 'success');
     };
 
     setTimeout(() => {
@@ -515,7 +517,7 @@ function toggleSpreadsheetView(skillId) {
         distillation: '蒸留塔設計 / Distillation',
     };
     const titleEl = document.getElementById('spreadsheet-title');
-    if (titleEl) titleEl.textContent = `${titleMap[skillId] || skillId} — Spreadsheet`;
+    if (titleEl) titleEl.textContent = `${titleMap[skillId] || skillId} ${tr('表形式ビュー', 'grid view')}`;
 
     view.classList.remove('hidden');
     spreadsheetViewActive = true;
@@ -531,8 +533,8 @@ spreadsheetSkillIds.forEach(skillId => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'submit-btn secondary';
-    btn.style.cssText = 'background: var(--accent-cyan); margin-left: 0.5rem;';
-    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg> Grid View`;
+    btn.style.cssText = 'margin-top: 0.4rem;';
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg> ${tr('表形式で表示', 'Grid view')}`;
     btn.onclick = () => toggleSpreadsheetView(skillId);
 
     const submitBtn = form.querySelector('.submit-btn[type="submit"]');
